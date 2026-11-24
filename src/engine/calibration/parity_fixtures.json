@@ -1,0 +1,1076 @@
+{
+  "engine_version": "0.5",
+  "replays": 40000,
+  "params": {
+    "n_seq": 5.2467,
+    "b1": 1.3,
+    "b2": 0.45,
+    "b3": -0.85,
+    "bT": -0.15,
+    "k": 0.2627,
+    "xg": 0.1099,
+    "q": 0.43,
+    "xg_trans": 1.35,
+    "sp_n": 0.833,
+    "sp_p": 0.42,
+    "sp_xg": 0.0778,
+    "home": 0.1604,
+    "hi_to": 0.3,
+    "hi_to_press": 0.0715,
+    "mid_counter": 0.12,
+    "press_eff": 0.55,
+    "beat_press": 0.35,
+    "gap": 0.6,
+    "compact": 1.6289,
+    "behind": 0.6,
+    "low_block": 0.4,
+    "width_vol": 0.3,
+    "width_q": 0.2285,
+    "narrow_prog": 0.2,
+    "dir_gain": 0.1418,
+    "tempo_gain": 0.1816,
+    "narrow_vs_low": 0.3,
+    "dir_ret": 0.45,
+    "dir_skip": 0.65,
+    "tempo_n": 0.25,
+    "tempo_ret": 0.2,
+    "cp_regain": 0.3,
+    "cp_risk": 0.4689,
+    "fatigue": 0.35,
+    "chem": 1.0,
+    "fam": 1.6,
+    "fit": 3.0,
+    "rating_scale": 0.9,
+    "line_counter": 0.4,
+    "inst": 0.4,
+    "commit_n": 0.25,
+    "commit_x3": 0.25,
+    "commit_risk": 0.5,
+    "sub_relief": 0.4,
+    "state_shift": 0.15,
+    "kill_game": 0.15,
+    "low_block_fit": 0.6
+  },
+  "cases": {
+    "equal_neutral": {
+      "home": {
+        "ratings": {
+          "BU": 0.0,
+          "PG": 0.0,
+          "CR": 0.0,
+          "FN": 0.0,
+          "TR": 0.0,
+          "SP": 0.0,
+          "PR": 0.0,
+          "MB": 0.0,
+          "BX": 0.0,
+          "GK": 0.0,
+          "RD": 0.0,
+          "SD": 0.0
+        },
+        "tactic": {
+          "directness": 0.5,
+          "tempo": 0.5,
+          "width": 0.5,
+          "engagement": 0.5,
+          "line": 0.5,
+          "counterpress": 0.5,
+          "lead_mode": 0.0,
+          "lead_from": 70,
+          "trail_mode": 0.5,
+          "trail_from": 70,
+          "level_mode": 0.0,
+          "level_from": 80
+        },
+        "chemistry": 0.85,
+        "familiarity": 0.9,
+        "bench_gap": 0.15
+      },
+      "away": {
+        "ratings": {
+          "BU": 0.0,
+          "PG": 0.0,
+          "CR": 0.0,
+          "FN": 0.0,
+          "TR": 0.0,
+          "SP": 0.0,
+          "PR": 0.0,
+          "MB": 0.0,
+          "BX": 0.0,
+          "GK": 0.0,
+          "RD": 0.0,
+          "SD": 0.0
+        },
+        "tactic": {
+          "directness": 0.5,
+          "tempo": 0.5,
+          "width": 0.5,
+          "engagement": 0.5,
+          "line": 0.5,
+          "counterpress": 0.5,
+          "lead_mode": 0.0,
+          "lead_from": 70,
+          "trail_mode": 0.5,
+          "trail_from": 70,
+          "level_mode": 0.0,
+          "level_from": 80
+        },
+        "chemistry": 0.85,
+        "familiarity": 0.9,
+        "bench_gap": 0.15
+      },
+      "expected": {
+        "home_goals": 1.55595,
+        "away_goals": 1.281975,
+        "home_shots": 13.244025,
+        "away_shots": 12.143725,
+        "home_xg": 1.5657546124896926,
+        "away_xg": 1.2777286612749745,
+        "home_win": 0.428425,
+        "draw": 0.263825,
+        "away_win": 0.30775
+      },
+      "tolerance": {
+        "goals_abs": 0.04,
+        "shots_rel": 0.03,
+        "xg_rel": 0.04,
+        "result_abs": 0.015
+      }
+    },
+    "strong_vs_weak": {
+      "home": {
+        "ratings": {
+          "BU": 0.45,
+          "PG": 0.45,
+          "CR": 0.45,
+          "FN": 0.45,
+          "TR": 0.45,
+          "SP": 0.45,
+          "PR": 0.45,
+          "MB": 0.45,
+          "BX": 0.45,
+          "GK": 0.45,
+          "RD": 0.45,
+          "SD": 0.45
+        },
+        "tactic": {
+          "directness": 0.5,
+          "tempo": 0.5,
+          "width": 0.5,
+          "engagement": 0.5,
+          "line": 0.5,
+          "counterpress": 0.5,
+          "lead_mode": 0.0,
+          "lead_from": 70,
+          "trail_mode": 0.5,
+          "trail_from": 70,
+          "level_mode": 0.0,
+          "level_from": 80
+        },
+        "chemistry": 0.85,
+        "familiarity": 0.9,
+        "bench_gap": 0.15
+      },
+      "away": {
+        "ratings": {
+          "BU": -0.35,
+          "PG": -0.35,
+          "CR": -0.35,
+          "FN": -0.35,
+          "TR": -0.35,
+          "SP": -0.35,
+          "PR": -0.35,
+          "MB": -0.35,
+          "BX": -0.35,
+          "GK": -0.35,
+          "RD": -0.35,
+          "SD": -0.35
+        },
+        "tactic": {
+          "directness": 0.5,
+          "tempo": 0.5,
+          "width": 0.5,
+          "engagement": 0.5,
+          "line": 0.5,
+          "counterpress": 0.5,
+          "lead_mode": 0.0,
+          "lead_from": 70,
+          "trail_mode": 0.5,
+          "trail_from": 70,
+          "level_mode": 0.0,
+          "level_from": 80
+        },
+        "chemistry": 0.85,
+        "familiarity": 0.9,
+        "bench_gap": 0.15
+      },
+      "expected": {
+        "home_goals": 3.3871,
+        "away_goals": 0.60635,
+        "home_shots": 19.1576,
+        "away_shots": 8.606525,
+        "home_xg": 3.270512649208331,
+        "away_xg": 0.6712247322588651,
+        "home_win": 0.875175,
+        "draw": 0.0903,
+        "away_win": 0.034525
+      },
+      "tolerance": {
+        "goals_abs": 0.04,
+        "shots_rel": 0.03,
+        "xg_rel": 0.04,
+        "result_abs": 0.015
+      }
+    },
+    "weak_home_vs_strong": {
+      "home": {
+        "ratings": {
+          "BU": -0.35,
+          "PG": -0.35,
+          "CR": -0.35,
+          "FN": -0.35,
+          "TR": -0.35,
+          "SP": -0.35,
+          "PR": -0.35,
+          "MB": -0.35,
+          "BX": -0.35,
+          "GK": -0.35,
+          "RD": -0.35,
+          "SD": -0.35
+        },
+        "tactic": {
+          "directness": 0.5,
+          "tempo": 0.5,
+          "width": 0.5,
+          "engagement": 0.5,
+          "line": 0.5,
+          "counterpress": 0.5,
+          "lead_mode": 0.0,
+          "lead_from": 70,
+          "trail_mode": 0.5,
+          "trail_from": 70,
+          "level_mode": 0.0,
+          "level_from": 80
+        },
+        "chemistry": 0.85,
+        "familiarity": 0.9,
+        "bench_gap": 0.15
+      },
+      "away": {
+        "ratings": {
+          "BU": 0.45,
+          "PG": 0.45,
+          "CR": 0.45,
+          "FN": 0.45,
+          "TR": 0.45,
+          "SP": 0.45,
+          "PR": 0.45,
+          "MB": 0.45,
+          "BX": 0.45,
+          "GK": 0.45,
+          "RD": 0.45,
+          "SD": 0.45
+        },
+        "tactic": {
+          "directness": 0.5,
+          "tempo": 0.5,
+          "width": 0.5,
+          "engagement": 0.5,
+          "line": 0.5,
+          "counterpress": 0.5,
+          "lead_mode": 0.0,
+          "lead_from": 70,
+          "trail_mode": 0.5,
+          "trail_from": 70,
+          "level_mode": 0.0,
+          "level_from": 80
+        },
+        "chemistry": 0.85,
+        "familiarity": 0.9,
+        "bench_gap": 0.15
+      },
+      "expected": {
+        "home_goals": 0.7563,
+        "away_goals": 2.795,
+        "home_shots": 9.49345,
+        "away_shots": 17.8316,
+        "home_xg": 0.8167087696724371,
+        "away_xg": 2.6814290417741096,
+        "home_win": 0.0735,
+        "draw": 0.138025,
+        "away_win": 0.788475
+      },
+      "tolerance": {
+        "goals_abs": 0.04,
+        "shots_rel": 0.03,
+        "xg_rel": 0.04,
+        "result_abs": 0.015
+      }
+    },
+    "high_press_vs_technical": {
+      "home": {
+        "ratings": {
+          "BU": -0.15,
+          "PG": 0.0,
+          "CR": -0.1,
+          "FN": 0.0,
+          "TR": 0.18,
+          "SP": 0.0,
+          "PR": 0.12,
+          "MB": -0.1,
+          "BX": 0.0,
+          "GK": 0.0,
+          "RD": 0.18,
+          "SD": 0.0
+        },
+        "tactic": {
+          "directness": 0.5,
+          "tempo": 0.6,
+          "width": 0.5,
+          "engagement": 0.85,
+          "line": 0.85,
+          "counterpress": 0.7,
+          "lead_mode": 0.0,
+          "lead_from": 70,
+          "trail_mode": 0.5,
+          "trail_from": 70,
+          "level_mode": 0.0,
+          "level_from": 80
+        },
+        "chemistry": 0.85,
+        "familiarity": 0.9,
+        "bench_gap": 0.15
+      },
+      "away": {
+        "ratings": {
+          "BU": 0.18,
+          "PG": 0.12,
+          "CR": 0.1,
+          "FN": 0.0,
+          "TR": -0.18,
+          "SP": 0.0,
+          "PR": -0.06,
+          "MB": 0.0,
+          "BX": 0.0,
+          "GK": 0.0,
+          "RD": -0.18,
+          "SD": 0.0
+        },
+        "tactic": {
+          "directness": 0.15,
+          "tempo": 0.4,
+          "width": 0.55,
+          "engagement": 0.6,
+          "line": 0.6,
+          "counterpress": 0.6,
+          "lead_mode": 0.0,
+          "lead_from": 70,
+          "trail_mode": 0.5,
+          "trail_from": 70,
+          "level_mode": 0.0,
+          "level_from": 80
+        },
+        "chemistry": 0.85,
+        "familiarity": 0.9,
+        "bench_gap": 0.15
+      },
+      "expected": {
+        "home_goals": 1.9102,
+        "away_goals": 1.1257,
+        "home_shots": 15.600925,
+        "away_shots": 10.95065,
+        "home_xg": 1.9094324484907148,
+        "away_xg": 1.1211090435180289,
+        "home_win": 0.540375,
+        "draw": 0.24175,
+        "away_win": 0.217875
+      },
+      "tolerance": {
+        "goals_abs": 0.04,
+        "shots_rel": 0.03,
+        "xg_rel": 0.04,
+        "result_abs": 0.015
+      }
+    },
+    "direct_vs_slow_high_line": {
+      "home": {
+        "ratings": {
+          "BU": -0.15,
+          "PG": 0.0,
+          "CR": -0.1,
+          "FN": 0.0,
+          "TR": 0.18,
+          "SP": 0.0,
+          "PR": 0.12,
+          "MB": -0.1,
+          "BX": 0.0,
+          "GK": 0.0,
+          "RD": 0.18,
+          "SD": 0.0
+        },
+        "tactic": {
+          "directness": 0.85,
+          "tempo": 0.6,
+          "width": 0.6,
+          "engagement": 0.5,
+          "line": 0.8,
+          "counterpress": 0.4,
+          "lead_mode": 0.0,
+          "lead_from": 70,
+          "trail_mode": 0.5,
+          "trail_from": 70,
+          "level_mode": 0.0,
+          "level_from": 80
+        },
+        "chemistry": 0.85,
+        "familiarity": 0.9,
+        "bench_gap": 0.15
+      },
+      "away": {
+        "ratings": {
+          "BU": 0.18,
+          "PG": 0.12,
+          "CR": 0.1,
+          "FN": 0.0,
+          "TR": -0.18,
+          "SP": 0.0,
+          "PR": -0.06,
+          "MB": 0.0,
+          "BX": 0.0,
+          "GK": 0.0,
+          "RD": -0.18,
+          "SD": 0.0
+        },
+        "tactic": {
+          "directness": 0.5,
+          "tempo": 0.6,
+          "width": 0.5,
+          "engagement": 0.85,
+          "line": 0.85,
+          "counterpress": 0.7,
+          "lead_mode": 0.0,
+          "lead_from": 70,
+          "trail_mode": 0.5,
+          "trail_from": 70,
+          "level_mode": 0.0,
+          "level_from": 80
+        },
+        "chemistry": 0.85,
+        "familiarity": 0.9,
+        "bench_gap": 0.15
+      },
+      "expected": {
+        "home_goals": 2.360375,
+        "away_goals": 1.1539,
+        "home_shots": 18.580675,
+        "away_shots": 11.170675,
+        "home_xg": 2.36668732073888,
+        "away_xg": 1.1635316189345246,
+        "home_win": 0.639575,
+        "draw": 0.197775,
+        "away_win": 0.16265
+      },
+      "tolerance": {
+        "goals_abs": 0.04,
+        "shots_rel": 0.03,
+        "xg_rel": 0.04,
+        "result_abs": 0.015
+      }
+    },
+    "wide_vs_low_block": {
+      "home": {
+        "ratings": {
+          "BU": 0.0,
+          "PG": 0.0,
+          "CR": 0.15,
+          "FN": 0.0,
+          "TR": 0.0,
+          "SP": 0.0,
+          "PR": 0.0,
+          "MB": 0.0,
+          "BX": 0.0,
+          "GK": 0.0,
+          "RD": 0.0,
+          "SD": 0.0
+        },
+        "tactic": {
+          "directness": 0.5,
+          "tempo": 0.5,
+          "width": 0.9,
+          "engagement": 0.5,
+          "line": 0.5,
+          "counterpress": 0.45,
+          "lead_mode": 0.0,
+          "lead_from": 70,
+          "trail_mode": 0.5,
+          "trail_from": 70,
+          "level_mode": 0.0,
+          "level_from": 80
+        },
+        "chemistry": 0.85,
+        "familiarity": 0.9,
+        "bench_gap": 0.15
+      },
+      "away": {
+        "ratings": {
+          "BU": 0.0,
+          "PG": 0.0,
+          "CR": 0.0,
+          "FN": 0.0,
+          "TR": 0.0,
+          "SP": 0.0,
+          "PR": -0.12,
+          "MB": 0.12,
+          "BX": 0.15,
+          "GK": 0.05,
+          "RD": 0.0,
+          "SD": 0.0
+        },
+        "tactic": {
+          "directness": 0.75,
+          "tempo": 0.55,
+          "width": 0.4,
+          "engagement": 0.15,
+          "line": 0.15,
+          "counterpress": 0.2,
+          "lead_mode": 0.0,
+          "lead_from": 70,
+          "trail_mode": 0.5,
+          "trail_from": 70,
+          "level_mode": 0.0,
+          "level_from": 80
+        },
+        "chemistry": 0.85,
+        "familiarity": 0.9,
+        "bench_gap": 0.15
+      },
+      "expected": {
+        "home_goals": 1.586575,
+        "away_goals": 1.239825,
+        "home_shots": 14.2743,
+        "away_shots": 11.632075,
+        "home_xg": 1.5885402496574959,
+        "away_xg": 1.2424434154659103,
+        "home_win": 0.4491,
+        "draw": 0.258425,
+        "away_win": 0.292475
+      },
+      "tolerance": {
+        "goals_abs": 0.04,
+        "shots_rel": 0.03,
+        "xg_rel": 0.04,
+        "result_abs": 0.015
+      }
+    },
+    "disconnected_block": {
+      "home": {
+        "ratings": {
+          "BU": 0.0,
+          "PG": 0.0,
+          "CR": 0.0,
+          "FN": 0.0,
+          "TR": 0.0,
+          "SP": 0.0,
+          "PR": 0.0,
+          "MB": 0.0,
+          "BX": 0.0,
+          "GK": 0.0,
+          "RD": 0.0,
+          "SD": 0.0
+        },
+        "tactic": {
+          "directness": 0.5,
+          "tempo": 0.5,
+          "width": 0.5,
+          "engagement": 0.5,
+          "line": 0.5,
+          "counterpress": 0.5,
+          "lead_mode": 0.0,
+          "lead_from": 70,
+          "trail_mode": 0.5,
+          "trail_from": 70,
+          "level_mode": 0.0,
+          "level_from": 80
+        },
+        "chemistry": 0.85,
+        "familiarity": 0.9,
+        "bench_gap": 0.15
+      },
+      "away": {
+        "ratings": {
+          "BU": 0.0,
+          "PG": 0.0,
+          "CR": 0.0,
+          "FN": 0.0,
+          "TR": 0.0,
+          "SP": 0.0,
+          "PR": 0.0,
+          "MB": 0.0,
+          "BX": 0.0,
+          "GK": 0.0,
+          "RD": 0.0,
+          "SD": 0.0
+        },
+        "tactic": {
+          "directness": 0.5,
+          "tempo": 0.6,
+          "width": 0.5,
+          "engagement": 0.85,
+          "line": 0.15,
+          "counterpress": 0.7,
+          "lead_mode": 0.0,
+          "lead_from": 70,
+          "trail_mode": 0.5,
+          "trail_from": 70,
+          "level_mode": 0.0,
+          "level_from": 80
+        },
+        "chemistry": 0.85,
+        "familiarity": 0.9,
+        "bench_gap": 0.15
+      },
+      "expected": {
+        "home_goals": 1.80245,
+        "away_goals": 1.32075,
+        "home_shots": 15.3125,
+        "away_shots": 12.50585,
+        "home_xg": 1.8092349057984862,
+        "away_xg": 1.3176457861824151,
+        "home_win": 0.4837,
+        "draw": 0.2461,
+        "away_win": 0.2702
+      },
+      "tolerance": {
+        "goals_abs": 0.04,
+        "shots_rel": 0.03,
+        "xg_rel": 0.04,
+        "result_abs": 0.015
+      }
+    },
+    "attack_team_protecting": {
+      "home": {
+        "ratings": {
+          "BU": 0.0,
+          "PG": 0.0,
+          "CR": 0.15,
+          "FN": 0.1,
+          "TR": 0.0,
+          "SP": 0.0,
+          "PR": 0.18,
+          "MB": -0.1,
+          "BX": -0.15,
+          "GK": 0.0,
+          "RD": 0.0,
+          "SD": 0.0
+        },
+        "tactic": {
+          "directness": 0.45,
+          "tempo": 0.7,
+          "width": 0.55,
+          "engagement": 0.85,
+          "line": 0.75,
+          "counterpress": 0.8,
+          "lead_mode": -1.0,
+          "lead_from": 70,
+          "trail_mode": 0.5,
+          "trail_from": 70,
+          "level_mode": 0.0,
+          "level_from": 80
+        },
+        "chemistry": 0.85,
+        "familiarity": 0.9,
+        "bench_gap": 0.15
+      },
+      "away": {
+        "ratings": {
+          "BU": 0.0,
+          "PG": 0.0,
+          "CR": 0.0,
+          "FN": 0.0,
+          "TR": 0.0,
+          "SP": 0.0,
+          "PR": 0.0,
+          "MB": 0.0,
+          "BX": 0.0,
+          "GK": 0.0,
+          "RD": 0.0,
+          "SD": 0.0
+        },
+        "tactic": {
+          "directness": 0.5,
+          "tempo": 0.5,
+          "width": 0.5,
+          "engagement": 0.5,
+          "line": 0.5,
+          "counterpress": 0.5,
+          "lead_mode": 0.0,
+          "lead_from": 70,
+          "trail_mode": 0.5,
+          "trail_from": 70,
+          "level_mode": 0.0,
+          "level_from": 80
+        },
+        "chemistry": 0.85,
+        "familiarity": 0.9,
+        "bench_gap": 0.15
+      },
+      "expected": {
+        "home_goals": 1.70565,
+        "away_goals": 1.384925,
+        "home_shots": 13.830575,
+        "away_shots": 12.690875,
+        "home_xg": 1.7120349855257517,
+        "away_xg": 1.3838438649060172,
+        "home_win": 0.452875,
+        "draw": 0.259,
+        "away_win": 0.288125
+      },
+      "tolerance": {
+        "goals_abs": 0.04,
+        "shots_rel": 0.03,
+        "xg_rel": 0.04,
+        "result_abs": 0.015
+      }
+    },
+    "low_familiarity": {
+      "home": {
+        "ratings": {
+          "BU": 0.0,
+          "PG": 0.0,
+          "CR": 0.0,
+          "FN": 0.0,
+          "TR": 0.0,
+          "SP": 0.0,
+          "PR": 0.0,
+          "MB": 0.0,
+          "BX": 0.0,
+          "GK": 0.0,
+          "RD": 0.0,
+          "SD": 0.0
+        },
+        "tactic": {
+          "directness": 0.5,
+          "tempo": 0.5,
+          "width": 0.5,
+          "engagement": 0.5,
+          "line": 0.5,
+          "counterpress": 0.5,
+          "lead_mode": 0.0,
+          "lead_from": 70,
+          "trail_mode": 0.5,
+          "trail_from": 70,
+          "level_mode": 0.0,
+          "level_from": 80
+        },
+        "chemistry": 0.85,
+        "familiarity": 0.25,
+        "bench_gap": 0.15
+      },
+      "away": {
+        "ratings": {
+          "BU": 0.0,
+          "PG": 0.0,
+          "CR": 0.0,
+          "FN": 0.0,
+          "TR": 0.0,
+          "SP": 0.0,
+          "PR": 0.0,
+          "MB": 0.0,
+          "BX": 0.0,
+          "GK": 0.0,
+          "RD": 0.0,
+          "SD": 0.0
+        },
+        "tactic": {
+          "directness": 0.5,
+          "tempo": 0.5,
+          "width": 0.5,
+          "engagement": 0.5,
+          "line": 0.5,
+          "counterpress": 0.5,
+          "lead_mode": 0.0,
+          "lead_from": 70,
+          "trail_mode": 0.5,
+          "trail_from": 70,
+          "level_mode": 0.0,
+          "level_from": 80
+        },
+        "chemistry": 0.85,
+        "familiarity": 0.9,
+        "bench_gap": 0.15
+      },
+      "expected": {
+        "home_goals": 1.19905,
+        "away_goals": 1.459625,
+        "home_shots": 10.164825,
+        "away_shots": 13.657775,
+        "home_xg": 1.197978420619338,
+        "away_xg": 1.4650479708630149,
+        "home_win": 0.306925,
+        "draw": 0.2643,
+        "away_win": 0.428775
+      },
+      "tolerance": {
+        "goals_abs": 0.04,
+        "shots_rel": 0.03,
+        "xg_rel": 0.04,
+        "result_abs": 0.015
+      }
+    },
+    "low_chemistry": {
+      "home": {
+        "ratings": {
+          "BU": 0.0,
+          "PG": 0.0,
+          "CR": 0.0,
+          "FN": 0.0,
+          "TR": 0.0,
+          "SP": 0.0,
+          "PR": 0.0,
+          "MB": 0.0,
+          "BX": 0.0,
+          "GK": 0.0,
+          "RD": 0.0,
+          "SD": 0.0
+        },
+        "tactic": {
+          "directness": 0.5,
+          "tempo": 0.5,
+          "width": 0.5,
+          "engagement": 0.5,
+          "line": 0.5,
+          "counterpress": 0.5,
+          "lead_mode": 0.0,
+          "lead_from": 70,
+          "trail_mode": 0.5,
+          "trail_from": 70,
+          "level_mode": 0.0,
+          "level_from": 80
+        },
+        "chemistry": 0.5,
+        "familiarity": 0.9,
+        "bench_gap": 0.15
+      },
+      "away": {
+        "ratings": {
+          "BU": 0.0,
+          "PG": 0.0,
+          "CR": 0.0,
+          "FN": 0.0,
+          "TR": 0.0,
+          "SP": 0.0,
+          "PR": 0.0,
+          "MB": 0.0,
+          "BX": 0.0,
+          "GK": 0.0,
+          "RD": 0.0,
+          "SD": 0.0
+        },
+        "tactic": {
+          "directness": 0.5,
+          "tempo": 0.5,
+          "width": 0.5,
+          "engagement": 0.5,
+          "line": 0.5,
+          "counterpress": 0.5,
+          "lead_mode": 0.0,
+          "lead_from": 70,
+          "trail_mode": 0.5,
+          "trail_from": 70,
+          "level_mode": 0.0,
+          "level_from": 80
+        },
+        "chemistry": 0.85,
+        "familiarity": 0.9,
+        "bench_gap": 0.15
+      },
+      "expected": {
+        "home_goals": 1.420075,
+        "away_goals": 1.341175,
+        "home_shots": 12.0771,
+        "away_shots": 12.686875,
+        "home_xg": 1.4261948706905268,
+        "away_xg": 1.3454292626710025,
+        "home_win": 0.382625,
+        "draw": 0.27,
+        "away_win": 0.347375
+      },
+      "tolerance": {
+        "goals_abs": 0.04,
+        "shots_rel": 0.03,
+        "xg_rel": 0.04,
+        "result_abs": 0.015
+      }
+    },
+    "heavy_load_thin_bench": {
+      "home": {
+        "ratings": {
+          "BU": 0.0,
+          "PG": 0.0,
+          "CR": 0.0,
+          "FN": 0.0,
+          "TR": 0.0,
+          "SP": 0.0,
+          "PR": 0.0,
+          "MB": 0.0,
+          "BX": 0.0,
+          "GK": 0.0,
+          "RD": 0.0,
+          "SD": 0.0
+        },
+        "tactic": {
+          "directness": 0.55,
+          "tempo": 0.8,
+          "width": 0.5,
+          "engagement": 0.9,
+          "line": 0.8,
+          "counterpress": 0.9,
+          "lead_mode": -0.2,
+          "lead_from": 70,
+          "trail_mode": 0.8,
+          "trail_from": 70,
+          "level_mode": 0.3,
+          "level_from": 80
+        },
+        "chemistry": 0.85,
+        "familiarity": 0.9,
+        "bench_gap": 0.35
+      },
+      "away": {
+        "ratings": {
+          "BU": 0.0,
+          "PG": 0.0,
+          "CR": 0.0,
+          "FN": 0.0,
+          "TR": 0.0,
+          "SP": 0.0,
+          "PR": 0.0,
+          "MB": 0.0,
+          "BX": 0.0,
+          "GK": 0.0,
+          "RD": 0.0,
+          "SD": 0.0
+        },
+        "tactic": {
+          "directness": 0.5,
+          "tempo": 0.5,
+          "width": 0.5,
+          "engagement": 0.5,
+          "line": 0.5,
+          "counterpress": 0.5,
+          "lead_mode": 0.0,
+          "lead_from": 70,
+          "trail_mode": 0.5,
+          "trail_from": 70,
+          "level_mode": 0.0,
+          "level_from": 80
+        },
+        "chemistry": 0.85,
+        "familiarity": 0.9,
+        "bench_gap": 0.15
+      },
+      "expected": {
+        "home_goals": 1.686425,
+        "away_goals": 1.470875,
+        "home_shots": 14.117875,
+        "away_shots": 13.4778,
+        "home_xg": 1.6730290372779206,
+        "away_xg": 1.465925857299138,
+        "home_win": 0.421225,
+        "draw": 0.2562,
+        "away_win": 0.322575
+      },
+      "tolerance": {
+        "goals_abs": 0.04,
+        "shots_rel": 0.03,
+        "xg_rel": 0.04,
+        "result_abs": 0.015
+      }
+    },
+    "archetype_derby": {
+      "home": {
+        "ratings": {
+          "BU": 0.15,
+          "PG": 0.15,
+          "CR": 0.15,
+          "FN": 0.15,
+          "TR": 0.15,
+          "SP": 0.15,
+          "PR": 0.15,
+          "MB": 0.15,
+          "BX": 0.15,
+          "GK": 0.15,
+          "RD": 0.15,
+          "SD": 0.15
+        },
+        "tactic": {
+          "directness": 0.15,
+          "tempo": 0.4,
+          "width": 0.55,
+          "engagement": 0.65,
+          "line": 0.65,
+          "counterpress": 0.65,
+          "lead_mode": -0.4,
+          "lead_from": 70,
+          "trail_mode": 0.6,
+          "trail_from": 70,
+          "level_mode": 0.2,
+          "level_from": 80
+        },
+        "chemistry": 0.85,
+        "familiarity": 0.9,
+        "bench_gap": 0.15
+      },
+      "away": {
+        "ratings": {
+          "BU": 0.1,
+          "PG": 0.1,
+          "CR": 0.1,
+          "FN": 0.1,
+          "TR": 0.1,
+          "SP": 0.1,
+          "PR": 0.1,
+          "MB": 0.1,
+          "BX": 0.1,
+          "GK": 0.1,
+          "RD": 0.1,
+          "SD": 0.1
+        },
+        "tactic": {
+          "directness": 0.65,
+          "tempo": 0.7,
+          "width": 0.45,
+          "engagement": 0.3,
+          "line": 0.35,
+          "counterpress": 0.3,
+          "lead_mode": -0.6,
+          "lead_from": 70,
+          "trail_mode": 0.6,
+          "trail_from": 70,
+          "level_mode": 0.0,
+          "level_from": 80
+        },
+        "chemistry": 0.85,
+        "familiarity": 0.9,
+        "bench_gap": 0.15
+      },
+      "expected": {
+        "home_goals": 1.701175,
+        "away_goals": 1.220025,
+        "home_shots": 14.20855,
+        "away_shots": 11.75045,
+        "home_xg": 1.6956819311825984,
+        "away_xg": 1.229081870630886,
+        "home_win": 0.4833,
+        "draw": 0.249425,
+        "away_win": 0.267275
+      },
+      "tolerance": {
+        "goals_abs": 0.04,
+        "shots_rel": 0.03,
+        "xg_rel": 0.04,
+        "result_abs": 0.015
+      }
+    }
+  }
+}

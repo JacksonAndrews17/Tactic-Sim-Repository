@@ -1,0 +1,171 @@
+/**
+ * Tactics: building XIs and roles for a shape, the AI's preset styles, conversion to the engine's
+ * tactic, and the tactic distance used by familiarity (docs/02 section 5).
+ */
+import { ARCHETYPES, type ArchetypeName } from './archetypes';
+import type { Club, CornerRoutine, MarkingScheme, Tactic, TacticSlot } from './model';
+import type { Player, Position } from './players';
+import { bestRole, composite, CORNER_WEIGHTS, MARKING_WEIGHTS, roleSuitabilityZ, slotScore, type PopStats, type XiEntry } from './ratings';
+import { rolesForPosition } from './roles';
+import { getShape, type Shape } from './shapes';
+import type { EngineTactic, Situational, Sliders } from './types';
+import { SLIDER_KEYS } from './types';
+
+export const DEFAULT_SITUATIONAL: Situational = { leadMode: 0, leadFrom: 70, trailMode: 0.5, trailFrom: 70, levelMode: 0, levelFrom: 80 };
+
+export interface ArchetypeSetup {
+  oop: string;
+  ip: string;
+  prefer: string[];
+}
+export const ARCHETYPE_SETUP: Record<ArchetypeName, ArchetypeSetup> = {
+  Gegenpress: { oop: '4-3-3', ip: '3-2-5', prefer: ['press-leader', 'pressing-mid', 'b2b', 'if'] },
+  'Control possession': { oop: '4-1-4-1', ip: '2-3-5', prefer: ['bpd', 'dlp', 'ap', 'ifb', 'bpk'] },
+  'Vertical possession': { oop: '4-2-3-1', ip: '3-2-4-1', prefer: ['dlp', 'ap', 'if', 'press-leader'] },
+  'Wing play': { oop: '4-4-2', ip: '4-3-3', prefer: ['winger', 'ofb', 'wb', 'tf'] },
+  Direct: { oop: '4-4-2', ip: '4-2-3-1', prefer: ['tf', 'cf-channel', 'stopper', 'lhk'] },
+  'Fluid counter': { oop: '4-2-3-1', ip: '4-3-3', prefer: ['cf-channel', 'if', 'wide-outlet', 'cover'] },
+  'Low block counter': { oop: '5-4-1', ip: '3-4-3', prefer: ['cover', 'screen', 'fb-tuck', 'gk', 'wide-outlet'] },
+  Balanced: { oop: '4-3-3', ip: '4-3-3', prefer: [] },
+};
+
+export function slidersOf(t: EngineTactic): Sliders {
+  return { directness: t.directness, tempo: t.tempo, width: t.width, engagement: t.engagement, line: t.line, counterpress: t.counterpress };
+}
+export function situationalOf(t: EngineTactic): Situational {
+  return { leadMode: t.leadMode, leadFrom: t.leadFrom, trailMode: t.trailMode, trailFrom: t.trailFrom, levelMode: t.levelMode, levelFrom: t.levelFrom };
+}
+
+export function toEngineTactic(t: Tactic): EngineTactic {
+  return { ...t.sliders, ...t.situational };
+}
+
+/** Slot order for greedy XI picking: scarcest positions first. */
+const PICK_ORDER = [0, 2, 3, 9, 1, 4, 5, 6, 10, 7, 8];
+
+/** Greedy best XI for a shape pair from the available players. */
+export function pickXi(players: Player[], ip: Shape, oop: Shape, pop: PopStats, available: (p: Player) => boolean = () => true): (Player | null)[] {
+  const pool = players.filter(available);
+  const used = new Set<string>();
+  const out: (Player | null)[] = new Array(11).fill(null);
+  for (const i of PICK_ORDER) {
+    let best: Player | null = null;
+    let bestS = -Infinity;
+    for (const p of pool) {
+      if (used.has(p.id)) continue;
+      const s = slotScore(p, ip.slots[i].pos, oop.slots[i].pos, pop);
+      if (s > bestS) { bestS = s; best = p; }
+    }
+    if (best) { used.add(best.id); out[i] = best; }
+  }
+  return out;
+}
+
+export function bestRolesFor(p: Player, ipPos: Position, oopPos: Position, pop: PopStats, prefer: string[] = []): { ipRole: string; oopRole: string } {
+  const pick = (pos: Position, side: 'ip' | 'oop') => {
+    let best = bestRole(p, pos, side, pop);
+    for (const r of rolesForPosition(pos, side)) {
+      if (!prefer.includes(r.id)) continue;
+      const z = roleSuitabilityZ(p, r.id, pos, pop) + 0.5;
+      if (z > best.z) best = { id: r.id, stars: 0, z };
+    }
+    return best.id;
+  };
+  return { ipRole: pick(ipPos, 'ip'), oopRole: pick(oopPos, 'oop') };
+}
+
+/** Bench order: the best remaining players by their best slot score in this shape. */
+export function benchOrder(players: Player[], xi: (Player | null)[], ip: Shape, oop: Shape, pop: PopStats): string[] {
+  const inXi = new Set(xi.filter(Boolean).map((p) => p!.id));
+  return players
+    .filter((p) => !inXi.has(p.id))
+    .map((p) => ({ p, s: Math.max(...ip.slots.map((sl, i) => slotScore(p, sl.pos, oop.slots[i].pos, pop))) }))
+    .sort((a, b) => b.s - a.s)
+    .slice(0, 10)
+    .map((x) => x.p.id);
+}
+
+export function bestSetPieces(players: Player[]): { corners: CornerRoutine; marking: MarkingScheme } {
+  const top4 = (w: Record<string, number>) => players.map((p) => composite(p, w)).sort((a, b) => b - a).slice(0, 4).reduce((a, b) => a + b, 0);
+  const corners = (Object.keys(CORNER_WEIGHTS) as CornerRoutine[]).reduce((b, k) => (top4(CORNER_WEIGHTS[k] as Record<string, number>) > top4(CORNER_WEIGHTS[b] as Record<string, number>) ? k : b), 'far' as CornerRoutine);
+  const avg = (w: Record<string, number>) => players.reduce((a, p) => a + composite(p, w), 0);
+  const marking = (Object.keys(MARKING_WEIGHTS) as MarkingScheme[]).reduce((b, k) => (avg(MARKING_WEIGHTS[k] as Record<string, number>) > avg(MARKING_WEIGHTS[b] as Record<string, number>) ? k : b), 'zonal' as MarkingScheme);
+  return { corners, marking };
+}
+
+/** Deterministic tactic id for a club. */
+export function newTacticId(clubId: string, existing: { id: string }[]): string {
+  let n = existing.length + 1;
+  while (existing.some((t) => t.id === `${clubId}-t${n}`)) n++;
+  return `${clubId}-t${n}`;
+}
+
+/** The AI's (and par's) tactic for a preset style: its shapes, the best XI, best-fit roles, set pieces. */
+export function buildPresetTactic(players: Player[], style: ArchetypeName, pop: PopStats, id: string, available?: (p: Player) => boolean): Tactic {
+  const setup = ARCHETYPE_SETUP[style];
+  const ip = getShape(setup.ip, 'ip');
+  const oop = getShape(setup.oop, 'oop');
+  const xi = pickXi(players, ip, oop, pop, available);
+  const slots: TacticSlot[] = xi.map((p, i) => {
+    if (!p) return { playerId: null, ipRole: rolesForPosition(ip.slots[i].pos, 'ip')[0].id, oopRole: rolesForPosition(oop.slots[i].pos, 'oop')[0].id };
+    return { playerId: p.id, ...bestRolesFor(p, ip.slots[i].pos, oop.slots[i].pos, pop, setup.prefer) };
+  });
+  const eng = ARCHETYPES[style];
+  return {
+    id,
+    name: style,
+    ipShape: ip.id,
+    oopShape: oop.id,
+    slots,
+    bench: benchOrder(players, xi, ip, oop, pop),
+    sliders: slidersOf(eng),
+    situational: situationalOf(eng),
+    setPieces: bestSetPieces(xi.filter(Boolean) as Player[]),
+    use: 'all',
+  };
+}
+
+export function xiEntries(t: Tactic, byId: Map<string, Player>, overrides?: Map<number, Player>): XiEntry[] {
+  const ip = getShape(t.ipShape, 'ip');
+  const oop = getShape(t.oopShape, 'oop');
+  const out: XiEntry[] = [];
+  t.slots.forEach((s, i) => {
+    const p = overrides?.get(i) ?? (s.playerId ? byId.get(s.playerId) : undefined);
+    if (!p) return;
+    out.push({ player: p, ipPos: ip.slots[i].pos, oopPos: oop.slots[i].pos, ipRole: s.ipRole, oopRole: s.oopRole });
+  });
+  return out;
+}
+
+export function activeTactic(c: Club): Tactic {
+  return c.tactics.find((t) => t.id === c.activeTacticId) ?? c.tactics[0];
+}
+
+/**
+ * Tactic distance (0 to 1), docs/02 section 5:
+ * 0.25 x share of IP slots moved + 0.25 x share of OOP slots moved + 0.20 x share of roles changed
+ * + 0.30 x min(1, 2 x mean absolute slider change). Situational sliders, playing-time roles and the
+ * bench order are not part of it. Player swaps are not tactic changes (new players carry their own
+ * familiarity).
+ */
+export function tacticDistance(a: Tactic, b: Tactic): number {
+  const ipA = getShape(a.ipShape, 'ip'), ipB = getShape(b.ipShape, 'ip');
+  const oopA = getShape(a.oopShape, 'oop'), oopB = getShape(b.oopShape, 'oop');
+  const moved = (x: Shape, y: Shape) => x.slots.filter((sl, i) => Math.hypot(sl.x - y.slots[i].x, sl.y - y.slots[i].y) > 6 || sl.pos !== y.slots[i].pos).length / 11;
+  let roleChanges = 0;
+  for (let i = 0; i < 11; i++) {
+    if (a.slots[i].ipRole !== b.slots[i].ipRole) roleChanges++;
+    if (a.slots[i].oopRole !== b.slots[i].oopRole) roleChanges++;
+  }
+  const slider = SLIDER_KEYS.reduce((s, k) => s + Math.abs(a.sliders[k] - b.sliders[k]), 0) / SLIDER_KEYS.length;
+  const d = 0.25 * moved(ipA, ipB) + 0.25 * moved(oopA, oopB) + 0.2 * (roleChanges / 22) + 0.3 * Math.min(1, 2 * slider);
+  return Math.min(1, d);
+}
+
+export function familiarityAfter(current: number, distance: number): number {
+  return Math.max(0.2, current - (0.3 * distance + 0.55 * distance * distance));
+}
+
+export function cloneTactic(t: Tactic): Tactic {
+  return JSON.parse(JSON.stringify(t)) as Tactic;
+}

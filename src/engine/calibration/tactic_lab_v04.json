@@ -1,0 +1,342 @@
+{
+  "results": {
+    "neutral": {
+      "best": [
+        51.32,
+        [
+          0.15,
+          0.5,
+          0.85,
+          0.5,
+          0.5,
+          0.15
+        ]
+      ],
+      "top5": [
+        [
+          51.32,
+          [
+            0.15,
+            0.5,
+            0.85,
+            0.5,
+            0.5,
+            0.15
+          ]
+        ],
+        [
+          51.07333333333333,
+          [
+            0.15,
+            0.85,
+            0.5,
+            0.5,
+            0.5,
+            0.15
+          ]
+        ],
+        [
+          50.985,
+          [
+            0.85,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.15
+          ]
+        ],
+        [
+          50.64,
+          [
+            0.15,
+            0.15,
+            0.85,
+            0.5,
+            0.5,
+            0.5
+          ]
+        ],
+        [
+          50.60166666666667,
+          [
+            0.15,
+            0.85,
+            0.15,
+            0.5,
+            0.5,
+            0.15
+          ]
+        ]
+      ],
+      "worst": [
+        43.85,
+        [
+          0.5,
+          0.15,
+          0.15,
+          0.15,
+          0.85,
+          0.5
+        ]
+      ],
+      "neutral": 50.63,
+      "archetypes": {
+        "Gegenpress": 48.83833333333333,
+        "Control possession": 49.725,
+        "Vertical possession": 50.01,
+        "Wing play": 50.41833333333334,
+        "Direct": 50.575,
+        "Fluid counter": 49.79333333333334,
+        "Low block counter": 48.555,
+        "Balanced": 50.63
+      },
+      "p10": 45.85,
+      "p50": 48.71666666666667,
+      "p90": 50.358333333333334,
+      "corner_share_top20": 0.15
+    },
+    "pace_and_press": {
+      "best": [
+        58.265,
+        [
+          0.85,
+          0.85,
+          0.5,
+          0.85,
+          0.85,
+          0.15
+        ]
+      ],
+      "top5": [
+        [
+          58.265,
+          [
+            0.85,
+            0.85,
+            0.5,
+            0.85,
+            0.85,
+            0.15
+          ]
+        ],
+        [
+          58.17166666666667,
+          [
+            0.85,
+            0.5,
+            0.15,
+            0.85,
+            0.85,
+            0.15
+          ]
+        ],
+        [
+          57.64666666666667,
+          [
+            0.85,
+            0.5,
+            0.5,
+            0.85,
+            0.85,
+            0.5
+          ]
+        ],
+        [
+          57.57333333333333,
+          [
+            0.85,
+            0.5,
+            0.15,
+            0.85,
+            0.85,
+            0.85
+          ]
+        ],
+        [
+          57.568333333333335,
+          [
+            0.85,
+            0.5,
+            0.15,
+            0.85,
+            0.85,
+            0.5
+          ]
+        ]
+      ],
+      "worst": [
+        45.86666666666667,
+        [
+          0.15,
+          0.15,
+          0.85,
+          0.85,
+          0.15,
+          0.5
+        ]
+      ],
+      "neutral": 54.43333333333333,
+      "archetypes": {
+        "Gegenpress": 55.62166666666667,
+        "Control possession": 53.26166666666666,
+        "Vertical possession": 54.501666666666665,
+        "Wing play": 53.693333333333335,
+        "Direct": 55.876666666666665,
+        "Fluid counter": 54.748333333333335,
+        "Low block counter": 52.82833333333333,
+        "Balanced": 54.43333333333333
+      },
+      "p10": 50.20166666666667,
+      "p50": 53.21666666666667,
+      "p90": 56.218333333333334,
+      "corner_share_top20": 0.6
+    },
+    "technical_slow": {
+      "best": [
+        49.37166666666667,
+        [
+          0.15,
+          0.85,
+          0.5,
+          0.5,
+          0.5,
+          0.15
+        ]
+      ],
+      "top5": [
+        [
+          49.37166666666667,
+          [
+            0.15,
+            0.85,
+            0.5,
+            0.5,
+            0.5,
+            0.15
+          ]
+        ],
+        [
+          49.35,
+          [
+            0.15,
+            0.85,
+            0.15,
+            0.5,
+            0.5,
+            0.15
+          ]
+        ],
+        [
+          49.15833333333333,
+          [
+            0.15,
+            0.85,
+            0.85,
+            0.5,
+            0.5,
+            0.15
+          ]
+        ],
+        [
+          48.86833333333333,
+          [
+            0.15,
+            0.85,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ]
+        ],
+        [
+          48.803333333333335,
+          [
+            0.15,
+            0.15,
+            0.85,
+            0.5,
+            0.5,
+            0.15
+          ]
+        ]
+      ],
+      "worst": [
+        35.425,
+        [
+          0.85,
+          0.85,
+          0.85,
+          0.15,
+          0.85,
+          0.5
+        ]
+      ],
+      "neutral": 47.01,
+      "archetypes": {
+        "Gegenpress": 43.663333333333334,
+        "Control possession": 46.85333333333333,
+        "Vertical possession": 45.31166666666667,
+        "Wing play": 46.913333333333334,
+        "Direct": 45.145,
+        "Fluid counter": 46.37,
+        "Low block counter": 44.528333333333336,
+        "Balanced": 47.01
+      },
+      "p10": 39.858333333333334,
+      "p50": 44.24166666666667,
+      "p90": 47.251666666666665,
+      "corner_share_top20": 0.25
+    }
+  },
+  "checks": {
+    "neutral": {
+      "high press + high line": 49.0,
+      "high press + deep line (disconnected)": 45.5,
+      "low block counter": 48.9,
+      "patient possession": 50.2,
+      "direct, high line": 49.3
+    },
+    "pace_and_press": {
+      "high press + high line": 55.7,
+      "high press + deep line (disconnected)": 49.7,
+      "low block counter": 53.5,
+      "patient possession": 53.1,
+      "direct, high line": 57.1
+    },
+    "technical_slow": {
+      "high press + high line": 44.0,
+      "high press + deep line (disconnected)": 43.2,
+      "low block counter": 44.0,
+      "patient possession": 47.4,
+      "direct, high line": 41.2
+    }
+  },
+  "january": {
+    "small tweak (a few instructions)": {
+      "start_familiarity": 0.88,
+      "chemistry_drop": 0.0,
+      "points_cost": 0.1
+    },
+    "role and shape change": {
+      "start_familiarity": 0.65,
+      "chemistry_drop": 0.0,
+      "points_cost": 0.99
+    },
+    "full overhaul": {
+      "start_familiarity": 0.35,
+      "chemistry_drop": 0.0,
+      "points_cost": 1.79
+    },
+    "two new starters slotted into the existing system": {
+      "start_familiarity": 0.85,
+      "chemistry_drop": 0.25,
+      "points_cost": 1.02
+    },
+    "two new starters AND a full overhaul": {
+      "start_familiarity": 0.35,
+      "chemistry_drop": 0.25,
+      "points_cost": 2.39
+    }
+  }
+}

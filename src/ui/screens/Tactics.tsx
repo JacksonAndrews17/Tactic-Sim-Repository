@@ -1,0 +1,438 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { CornerRoutine, MarkingScheme, OpponentBand, Tactic } from '../../engine/model';
+import { PLAYING_TIME_LABEL, type Player } from '../../engine/players';
+import { PHASE_LABEL, type Readout } from '../../engine/readout';
+import { roleStars, slotScore } from '../../engine/ratings';
+import { getRole, rolesForPosition } from '../../engine/roles';
+import { getShape, ipShapesFor, OOP_SHAPES, restDefenceCount } from '../../engine/shapes';
+import { activeTactic, cloneTactic, tacticDistance } from '../../engine/tactics';
+import { PHASE_KEYS, type Sliders, type StartMinute } from '../../engine/types';
+import { useGame } from '../../store/game';
+import { useUi } from '../../store/ui';
+import type { ReadoutResult } from '../../worker/protocol';
+import { Pitch, type PitchView } from '../components/Pitch';
+import { Card, PhaseBar, Seg, Tag } from '../components/ui';
+import { f2, human, pct, posLabel } from '../format';
+
+const SLIDER_GROUPS: { title: string; sliders: { key: keyof Sliders; label: string; lo: string; hi: string }[] }[] = [
+  { title: 'Build-up', sliders: [{ key: 'directness', label: 'Directness', lo: 'Short, patient', hi: 'Long, direct' }] },
+  { title: 'Progression', sliders: [{ key: 'tempo', label: 'Tempo', lo: 'Slow', hi: 'Fast' }] },
+  { title: 'Final third', sliders: [{ key: 'width', label: 'Width', lo: 'Narrow', hi: 'Wide' }] },
+  { title: 'Transitions', sliders: [{ key: 'counterpress', label: 'Defensive transition', lo: 'Regroup', hi: 'Counter-press' }] },
+  { title: 'Press and block', sliders: [{ key: 'engagement', label: 'Line of engagement', lo: 'Low block', hi: 'High press' }, { key: 'line', label: 'Defensive line', lo: 'Deep', hi: 'Very high' }] },
+];
+
+export function Tactics() {
+  const { career, readout, updateTactic, confirmJanuaryTactic, setActiveTactic, addTactic, deleteTactic, busy } = useGame();
+  const openPlayer = useUi((s) => s.openPlayer);
+  const club = career ? human(career) : null;
+  const saved = club ? activeTactic(club) : null;
+  const [draft, setDraft] = useState<Tactic | null>(saved ? cloneTactic(saved) : null);
+  const [past, setPast] = useState<Tactic[]>([]);
+  const [future, setFuture] = useState<Tactic[]>([]);
+  const [view, setView] = useState<PitchView>('both');
+  const [selected, setSelected] = useState<number | null>(null);
+  const [ro, setRo] = useState<ReadoutResult | null>(null);
+  const [compare, setCompare] = useState<string | null>(null);
+  const [newUse, setNewUse] = useState<OpponentBand>('stronger');
+  const savedId = saved?.id;
+  const savedJson = saved ? JSON.stringify(saved) : '';
+
+  // reset the draft when the saved tactic changes (switching tactic, after saving)
+  useEffect(() => {
+    if (saved) { setDraft(cloneTactic(saved)); setPast([]); setFuture([]); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [savedId, savedJson]);
+
+  const phase = career?.phase;
+  const january = phase === 'january';
+  const editable = phase === 'preseason' || phase === 'summer' || january;
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    if (!draft) return;
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => { void readout(draft, january ? draft.id : undefined).then(setRo).catch(() => {}); }, 120);
+    return () => window.clearTimeout(timer.current);
+  }, [draft, readout, january]);
+
+  const players = useMemo(() => new Map((club?.squad ?? []).map((p) => [p.id, p])), [club]);
+  if (!career || !club || !saved || !draft) return null;
+  const pop = career.normalisation.pop;
+  const ip = getShape(draft.ipShape, 'ip');
+  const oop = getShape(draft.oopShape, 'oop');
+  const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
+
+  const edit = (fn: (t: Tactic) => void) => {
+    const next = cloneTactic(draft);
+    fn(next);
+    setPast((p) => [...p.slice(-40), draft]);
+    setFuture([]);
+    setDraft(next);
+  };
+  const undo = () => { if (!past.length) return; setFuture((f) => [draft, ...f]); setDraft(past[past.length - 1]); setPast((p) => p.slice(0, -1)); };
+  const redo = () => { if (!future.length) return; setPast((p) => [...p, draft]); setDraft(future[0]); setFuture((f) => f.slice(1)); };
+
+  const fixRoles = (t: Tactic) => {
+    const ipS = getShape(t.ipShape, 'ip'), oopS = getShape(t.oopShape, 'oop');
+    t.slots.forEach((s, i) => {
+      const ipOk = rolesForPosition(ipS.slots[i].pos, 'ip').some((r) => r.id === s.ipRole);
+      const oopOk = rolesForPosition(oopS.slots[i].pos, 'oop').some((r) => r.id === s.oopRole);
+      const p = s.playerId ? players.get(s.playerId) : undefined;
+      const best = (pos: typeof ipS.slots[number]['pos'], side: 'ip' | 'oop') => {
+        const list = rolesForPosition(pos, side);
+        return p ? list.map((r) => ({ r, z: roleStars(p, r.id, pos, pop) })).sort((a, b) => b.z - a.z)[0].r.id : list[0].id;
+      };
+      if (!ipOk) s.ipRole = best(ipS.slots[i].pos, 'ip');
+      if (!oopOk) s.oopRole = best(oopS.slots[i].pos, 'oop');
+    });
+  };
+  const placePlayer = (slot: number, id: string) => edit((t) => {
+    const from = t.slots.findIndex((s) => s.playerId === id);
+    const prev = t.slots[slot].playerId;
+    if (from >= 0) t.slots[from].playerId = prev;
+    t.slots[slot].playerId = id;
+    t.bench = t.bench.filter((b) => b !== id);
+    if (prev && from < 0) t.bench = [prev, ...t.bench].slice(0, 10);
+  });
+  const starsFor = (i: number): [number, number] => {
+    const s = draft.slots[i];
+    const p = s.playerId ? players.get(s.playerId) : undefined;
+    return p ? [roleStars(p, s.ipRole, ip.slots[i].pos, pop), roleStars(p, s.oopRole, oop.slots[i].pos, pop)] : [0, 0];
+  };
+
+  const save = async () => {
+    if (january) await confirmJanuaryTactic(draft);
+    else await updateTactic(draft);
+  };
+  const r: Readout | undefined = ro?.readout;
+  const inXi = new Set(draft.slots.map((s) => s.playerId));
+  const benchSet = new Set(draft.bench);
+  const outside = club.squad.filter((p) => !inXi.has(p.id) && !benchSet.has(p.id));
+  const sel = selected !== null ? draft.slots[selected] : null;
+  const selPlayer = sel?.playerId ? players.get(sel.playerId) : undefined;
+
+  return (
+    <>
+      <div className="row">
+        <h1>Tactics</h1>
+        {january && <span className="badge">January: changes to the tactic cost familiarity</span>}
+        {!editable && <Tag>Read only until the next window</Tag>}
+        <span style={{ flex: 1 }} />
+        <button type="button" className="btn small" onClick={undo} disabled={!past.length} aria-label="Undo">Undo</button>
+        <button type="button" className="btn small" onClick={redo} disabled={!future.length} aria-label="Redo">Redo</button>
+        <button type="button" className="btn small" onClick={() => { setDraft(cloneTactic(saved)); setPast([]); setFuture([]); }} disabled={!dirty}>Discard changes</button>
+        {editable && (
+          <button type="button" className="btn primary" onClick={() => void save()} disabled={!dirty || !!busy} data-testid="save-tactic">
+            {january ? `Confirm change (${r?.january ? `familiarity to ${pct(r.january.familiarityAfter)}` : 'free'})` : 'Save tactic'}
+          </button>
+        )}
+      </div>
+
+      <TacticList club={club} activeId={saved.id} onActivate={(id) => void setActiveTactic(id)} onDelete={(id) => void deleteTactic(id)} onAdd={() => void addTactic(saved.id, newUse)} newUse={newUse} setNewUse={setNewUse} onCompare={setCompare} compare={compare} editable={editable} />
+      {compare && <Compare a={saved} b={club.tactics.find((t) => t.id === compare)!} onClose={() => setCompare(null)} />}
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.6fr) minmax(0, 1fr) 290px', gap: 16, alignItems: 'start' }}>
+        {/* pitch */}
+        <div className="stack">
+          <Card>
+            <div className="row" style={{ marginBottom: 8 }}>
+              <Seg label="Pitch view" value={view} onChange={setView} options={[{ v: 'ip', label: 'In possession' }, { v: 'oop', label: 'Out of possession' }, { v: 'both', label: 'Both' }, { v: 'combined', label: 'Combined' }]} />
+            </div>
+            <div className="row" style={{ marginBottom: 8 }}>
+              <label className="small ink2">Out of possession{' '}
+                <select value={draft.oopShape} disabled={!editable} aria-label="Out of possession shape" data-testid="oop-shape" onChange={(e) => edit((t) => {
+                  t.oopShape = e.target.value;
+                  const fams = ipShapesFor(t.oopShape);
+                  if (!fams.some((x) => x.id === t.ipShape)) t.ipShape = fams[0].id;
+                  fixRoles(t);
+                })}>{OOP_SHAPES.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
+              </label>
+              <label className="small ink2">In possession{' '}
+                <select value={draft.ipShape} disabled={!editable} aria-label="In possession shape" data-testid="ip-shape" onChange={(e) => edit((t) => { t.ipShape = e.target.value; fixRoles(t); })}>
+                  {ipShapesFor(draft.oopShape).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                </select>
+              </label>
+            </div>
+            <Pitch tactic={draft} players={players} view={view} selected={selected} onSelect={setSelected} onDropPlayer={placePlayer} starsFor={starsFor} readOnly={!editable} />
+            <div className="small ink2" style={{ marginTop: 6 }} data-testid="rest-defence">Rest defence: {restDefenceCount(ip)} behind the ball in possession ({ip.note.toLowerCase()}).</div>
+          </Card>
+
+          {sel && selected !== null && (
+            <Card title={`Slot ${selected + 1}: ${posLabel(oop.slots[selected].pos)} out of possession, ${posLabel(ip.slots[selected].pos)} in possession`} actions={<button type="button" className="btn small" onClick={() => setSelected(null)}>Close</button>}>
+              <div className="grid cols-3">
+                <label className="field">Player
+                  <select value={sel.playerId ?? ''} disabled={!editable} aria-label="Player in slot" data-testid="slot-player" onChange={(e) => placePlayer(selected, e.target.value)}>
+                    {club.squad.map((p) => ({ p, s: slotScore(p, ip.slots[selected].pos, oop.slots[selected].pos, pop) })).sort((a, b) => b.s - a.s).map(({ p, s }) => (
+                      <option key={p.id} value={p.id}>{p.name} ({s.toFixed(1)}){p.injury ? ' injured' : ''}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="field">In-possession role
+                  <select value={sel.ipRole} disabled={!editable} aria-label="In-possession role" data-testid="slot-ip-role" onChange={(e) => edit((t) => { t.slots[selected].ipRole = e.target.value; })}>
+                    {rolesForPosition(ip.slots[selected].pos, 'ip').map((ro2) => ({ ro2, st: selPlayer ? roleStars(selPlayer, ro2.id, ip.slots[selected].pos, pop) : 0 })).sort((a, b) => b.st - a.st).map(({ ro2, st }) => (
+                      <option key={ro2.id} value={ro2.id}>{ro2.name} {'★'.repeat(st)}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="field">Out-of-possession role
+                  <select value={sel.oopRole} disabled={!editable} aria-label="Out-of-possession role" data-testid="slot-oop-role" onChange={(e) => edit((t) => { t.slots[selected].oopRole = e.target.value; })}>
+                    {rolesForPosition(oop.slots[selected].pos, 'oop').map((ro2) => ({ ro2, st: selPlayer ? roleStars(selPlayer, ro2.id, oop.slots[selected].pos, pop) : 0 })).sort((a, b) => b.st - a.st).map(({ ro2, st }) => (
+                      <option key={ro2.id} value={ro2.id}>{ro2.name} {'★'.repeat(st)}</option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              <div className="small muted" style={{ marginTop: 6 }}>{getRole(sel.ipRole).blurb}. Out of possession: {getRole(sel.oopRole).blurb.toLowerCase()}.</div>
+            </Card>
+          )}
+
+          <Card title="Bench order (10 substitutes)">
+            <BenchList draft={draft} players={players} editable={editable} onChange={(bench) => edit((t) => { t.bench = bench; })} onOpen={openPlayer} />
+            {outside.length > 0 && (
+              <div style={{ marginTop: 10 }}>
+                <div className="small ink2">Reserves (drag onto a slot, or add to the bench)</div>
+                <div className="row" style={{ marginTop: 4 }}>
+                  {outside.map((p) => (
+                    <span key={p.id} className="bench-item" draggable={editable} onDragStart={(e) => e.dataTransfer.setData('text/player', p.id)}>
+                      {p.name} <span className="muted small">{p.primary}</span>
+                      {editable && draft.bench.length < 10 && <button type="button" className="btn small ghost" onClick={() => edit((t) => { t.bench = [...t.bench, p.id]; })}>Add</button>}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+          </Card>
+        </div>
+
+        {/* instructions */}
+        <div className="stack">
+          {SLIDER_GROUPS.map((g) => (
+            <Card key={g.title} title={g.title}>
+              {g.sliders.map((s) => (
+                <SliderRow key={s.key} label={s.label} lo={s.lo} hi={s.hi} value={draft.sliders[s.key]} league={ro?.leagueSliders[s.key]} tradeoff={ro?.tradeoffs[s.key]} disabled={!editable}
+                  testid={`slider-${s.key}`} onChange={(v) => edit((t) => { t.sliders[s.key] = v; })} />
+              ))}
+            </Card>
+          ))}
+          <Card title="Set pieces">
+            <div className="grid cols-2">
+              <label className="field">Corners
+                <select value={draft.setPieces.corners} disabled={!editable} aria-label="Corner routine" onChange={(e) => edit((t) => { t.setPieces.corners = e.target.value as CornerRoutine; })}>
+                  <option value="near">Near post (anticipation, heading)</option><option value="far">Far post (jumping, heading, strength)</option><option value="short">Short (passing, first touch)</option>
+                </select>
+              </label>
+              <label className="field">Marking
+                <select value={draft.setPieces.marking} disabled={!editable} aria-label="Set-piece marking" onChange={(e) => edit((t) => { t.setPieces.marking = e.target.value as MarkingScheme; })}>
+                  <option value="zonal">Zonal (positioning, heading)</option><option value="man">Man (marking, strength)</option><option value="hybrid">Hybrid</option>
+                </select>
+              </label>
+            </div>
+          </Card>
+          <SituationPanel draft={draft} readout={r} editable={editable} onChange={(fn) => edit(fn)} />
+        </div>
+
+        {/* readout rail */}
+        <ReadoutRail readout={r} draft={draft} saved={saved} january={january} />
+      </div>
+    </>
+  );
+}
+
+function SliderRow({ label, lo, hi, value, league, tradeoff, onChange, disabled, testid }: { label: string; lo: string; hi: string; value: number; league?: number; tradeoff?: string; onChange: (v: number) => void; disabled?: boolean; testid: string }) {
+  return (
+    <div className="stack" style={{ gap: 2, marginBottom: 8 }}>
+      <div className="row" style={{ justifyContent: 'space-between' }}><b className="small">{label}</b><span className="num small">{Math.round(value * 100)}</span></div>
+      <div style={{ position: 'relative' }}>
+        <input type="range" min={0} max={100} step={1} value={Math.round(value * 100)} disabled={disabled} aria-label={label} data-testid={testid}
+          title={tradeoff} onChange={(e) => onChange(Number(e.target.value) / 100)} />
+        {league !== undefined && <div title={`League average ${Math.round(league * 100)}`} style={{ position: 'absolute', left: `calc(${league * 100}% - 1px)`, top: -2, width: 2, height: 6, background: 'var(--ink-3)' }} />}
+      </div>
+      <div className="row tiny muted" style={{ justifyContent: 'space-between' }}><span>{lo}</span><span>league average marked</span><span>{hi}</span></div>
+      {tradeoff && <div className="small ink2">{tradeoff}</div>}
+    </div>
+  );
+}
+
+function SituationPanel({ draft, readout, editable, onChange }: { draft: Tactic; readout?: Readout; editable: boolean; onChange: (fn: (t: Tactic) => void) => void }) {
+  const st = draft.situational;
+  const rows: { key: 'lead' | 'trail' | 'level'; title: string; lo: string; hi: string; min: number; value: number; from: StartMinute; set: (t: Tactic, v: number) => void; setFrom: (t: Tactic, m: StartMinute) => void }[] = [
+    { key: 'lead', title: 'When leading', lo: 'Protect the lead', hi: 'Push for more', min: -1, value: st.leadMode, from: st.leadFrom, set: (t, v) => { t.situational.leadMode = v; }, setFrom: (t, m) => { t.situational.leadFrom = m; } },
+    { key: 'trail', title: 'When trailing', lo: 'Stay patient', hi: 'All-out attack', min: 0, value: st.trailMode, from: st.trailFrom, set: (t, v) => { t.situational.trailMode = v; }, setFrom: (t, m) => { t.situational.trailFrom = m; } },
+    { key: 'level', title: 'When level', lo: 'Settle for the point', hi: 'Go for the win', min: -1, value: st.levelMode, from: st.levelFrom, set: (t, v) => { t.situational.levelMode = v; }, setFrom: (t, m) => { t.situational.levelFrom = m; } },
+  ];
+  return (
+    <Card title="In-game situations">
+      <div className="notice small" style={{ marginBottom: 8 }}>Changing these costs no familiarity: the team plays the same football, leaning one way late in games.</div>
+      {rows.map((r) => {
+        const line = readout?.situations.find((x) => x.key === r.key);
+        return (
+          <div key={r.key} className="stack" style={{ gap: 2, marginBottom: 10 }}>
+            <div className="row" style={{ justifyContent: 'space-between' }}>
+              <b className="small">{r.title}</b>
+              <span className="row small">
+                <span className="num">{r.value.toFixed(2)}</span>
+                <label>from <select value={r.from} disabled={!editable} aria-label={`${r.title} start minute`} onChange={(e) => onChange((t) => r.setFrom(t, Number(e.target.value) as StartMinute))}>
+                  <option value={60}>60</option><option value={70}>70</option><option value={80}>80</option>
+                </select> min</label>
+              </span>
+            </div>
+            <input type="range" min={r.min * 100} max={100} step={5} value={Math.round(r.value * 100)} disabled={!editable} aria-label={r.title} data-testid={`situation-${r.key}`} onChange={(e) => onChange((t) => r.set(t, Number(e.target.value) / 100))} />
+            <div className="row tiny muted" style={{ justifyContent: 'space-between' }}><span>{r.lo}</span><span>{r.hi}</span></div>
+            {line && <div className={`small ${line.verdict === 'hurts' ? 'bad' : line.verdict === 'helps' ? 'good' : 'ink2'}`}>{line.text}</div>}
+          </div>
+        );
+      })}
+    </Card>
+  );
+}
+
+function ReadoutRail({ readout, draft, saved, january }: { readout?: Readout; draft: Tactic; saved: Tactic; january: boolean }) {
+  if (!readout) return <Card title="Readout"><span className="muted">Reading your eleven</span></Card>;
+  const dist = tacticDistance(saved, draft);
+  return (
+    <div className="stack" data-testid="readout">
+      <Card title="Phase ratings vs league average">
+        <div className="stack" style={{ gap: 4 }}>
+          {PHASE_KEYS.map((k) => <PhaseBar key={k} label={PHASE_LABEL[k]} value={readout.ratings[k]} />)}
+        </div>
+      </Card>
+      <Card title="Risk flags">
+        {readout.flags.length === 0 ? <span className="muted small">No obvious risks for this squad.</span> : (
+          <ul className="list-plain">{readout.flags.map((f) => <li key={f.text} className={`small ${f.level === 'warn' ? 'warn' : 'ink2'}`}>{f.text}</li>)}</ul>
+        )}
+      </Card>
+      <Card title="Physical load">
+        <div className="bar-track"><div className="bar-fill" style={{ left: 0, width: `${Math.min(100, (readout.load / 0.6) * 100)}%`, background: readout.load > 0.25 ? 'var(--bad)' : 'var(--accent)' }} /></div>
+        <div className="small ink2" style={{ marginTop: 4 }}>Load {f2(readout.load)}: about {readout.loadCost.toFixed(1)} points a season through fatigue, before rotation.</div>
+      </Card>
+      <Card title="Familiarity">
+        <div className="bar-track"><div className="bar-fill" style={{ left: 0, width: `${readout.familiarity * 100}%` }} /></div>
+        <div className="small ink2" style={{ marginTop: 4 }} data-testid="familiarity">Now {pct(readout.familiarity)} for the starting eleven.</div>
+      </Card>
+      {january && readout.january && (
+        <Card title="January change cost">
+          <div className="stack small" data-testid="change-cost">
+            <span>Tactic distance <b className="num">{readout.january.distance.toFixed(2)}</b> (situational sliders, roles and bench order are free)</span>
+            <span>Familiarity after the change <b className="num">{pct(readout.january.familiarityAfter)}</b>, recovering over about 10 matches</span>
+            <span className={readout.january.pointsCost > 0.5 ? 'bad' : 'ink2'}>Estimated cost over the remaining 19 games: <b className="num">{readout.january.pointsCost.toFixed(1)}</b> points, before any benefit from a better fit</span>
+            {dist > 0 && <Diff a={saved} b={draft} />}
+          </div>
+        </Card>
+      )}
+    </div>
+  );
+}
+
+function diffLines(a: Tactic, b: Tactic): string[] {
+  const out: string[] = [];
+  if (a.oopShape !== b.oopShape) out.push(`Out of possession ${a.oopShape} to ${b.oopShape}`);
+  if (a.ipShape !== b.ipShape) out.push(`In possession ${a.ipShape} to ${b.ipShape}`);
+  for (const k of Object.keys(a.sliders) as (keyof Sliders)[]) if (Math.abs(a.sliders[k] - b.sliders[k]) > 0.005) out.push(`${k} ${Math.round(a.sliders[k] * 100)} to ${Math.round(b.sliders[k] * 100)}`);
+  a.slots.forEach((s, i) => {
+    if (s.ipRole !== b.slots[i].ipRole) out.push(`Slot ${i + 1} in possession: ${getRole(s.ipRole).name} to ${getRole(b.slots[i].ipRole).name}`);
+    if (s.oopRole !== b.slots[i].oopRole) out.push(`Slot ${i + 1} out of possession: ${getRole(s.oopRole).name} to ${getRole(b.slots[i].oopRole).name}`);
+  });
+  if (a.setPieces.corners !== b.setPieces.corners || a.setPieces.marking !== b.setPieces.marking) out.push('Set-piece routines changed');
+  return out;
+}
+
+function Diff({ a, b }: { a: Tactic; b: Tactic }) {
+  const lines = diffLines(a, b);
+  return <ul className="list-plain tiny">{lines.map((l) => <li key={l} className="diff-add">{l}</li>)}</ul>;
+}
+
+function BenchList({ draft, players, editable, onChange, onOpen }: { draft: Tactic; players: Map<string, Player>; editable: boolean; onChange: (b: string[]) => void; onOpen: (id: string) => void }) {
+  const [drag, setDrag] = useState<number | null>(null);
+  const move = (from: number, to: number) => {
+    const b = [...draft.bench];
+    const [x] = b.splice(from, 1);
+    b.splice(to, 0, x);
+    onChange(b);
+  };
+  return (
+    <ol className="list-plain" aria-label="Bench order">
+      {draft.bench.map((id, i) => {
+        const p = players.get(id);
+        if (!p) return null;
+        return (
+          <li key={id} className="bench-item" draggable={editable}
+            onDragStart={(e) => { setDrag(i); e.dataTransfer.setData('text/player', id); }}
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => { e.preventDefault(); if (drag !== null && drag !== i) move(drag, i); setDrag(null); }}>
+            <span className="num muted" style={{ width: 18 }}>{i + 1}</span>
+            <button type="button" className="btn ghost small" onClick={() => onOpen(id)}>{p.name}</button>
+            <span className="muted small">{p.primary} · {PLAYING_TIME_LABEL[p.role]}</span>
+            {p.injury && <Tag kind="bad">INJ</Tag>}
+            <span style={{ flex: 1 }} />
+            {editable && (
+              <>
+                <button type="button" className="btn small" aria-label={`Move ${p.name} up`} disabled={i === 0} onClick={() => move(i, i - 1)}>Up</button>
+                <button type="button" className="btn small" aria-label={`Move ${p.name} down`} disabled={i === draft.bench.length - 1} onClick={() => move(i, i + 1)}>Down</button>
+                <button type="button" className="btn small ghost" aria-label={`Remove ${p.name} from the bench`} onClick={() => onChange(draft.bench.filter((x) => x !== id))}>Remove</button>
+              </>
+            )}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function TacticList({ club, activeId, onActivate, onDelete, onAdd, newUse, setNewUse, onCompare, compare, editable }: {
+  club: ReturnType<typeof human>; activeId: string; onActivate: (id: string) => void; onDelete: (id: string) => void; onAdd: () => void; newUse: OpponentBand; setNewUse: (u: OpponentBand) => void; onCompare: (id: string | null) => void; compare: string | null; editable: boolean;
+}) {
+  const fam = (id: string) => {
+    const t = club.tactics.find((x) => x.id === id)!;
+    const xi = t.slots.map((s) => club.squad.find((p) => p.id === s.playerId)).filter(Boolean) as Player[];
+    return xi.length ? xi.reduce((s, p) => s + (p.tacticFamiliarity[id] ?? 0.4), 0) / xi.length : 0;
+  };
+  const useLabel: Record<OpponentBand, string> = { all: 'All opponents', stronger: 'Vs stronger', similar: 'Vs similar', weaker: 'Vs weaker' };
+  return (
+    <Card>
+      <div className="row">
+        {club.tactics.map((t) => (
+          <div key={t.id} className={`cardlet ${t.id === activeId ? 'selected' : ''}`} style={{ minWidth: 190 }}>
+            <div className="row"><b>{t.name}</b><span className="muted small">{useLabel[t.use]}</span></div>
+            <div className="bar-track"><div className="bar-fill" style={{ left: 0, width: `${fam(t.id) * 100}%` }} /></div>
+            <div className="tiny muted">Familiarity {pct(fam(t.id))}</div>
+            <div className="row">
+              {t.id !== activeId && <button type="button" className="btn small" onClick={() => onActivate(t.id)}>Edit</button>}
+              {t.id !== activeId && <button type="button" className="btn small" onClick={() => onCompare(compare === t.id ? null : t.id)}>Compare</button>}
+              {editable && club.tactics.length > 1 && <button type="button" className="btn small ghost danger" onClick={() => onDelete(t.id)}>Delete</button>}
+            </div>
+          </div>
+        ))}
+        {editable && club.tactics.length < 3 && (
+          <div className="cardlet">
+            <b className="small">Add an opponent variant</b>
+            <select value={newUse} onChange={(e) => setNewUse(e.target.value as OpponentBand)} aria-label="Variant used against">
+              <option value="stronger">Vs stronger</option><option value="similar">Vs similar</option><option value="weaker">Vs weaker</option>
+            </select>
+            <button type="button" className="btn small" onClick={onAdd}>Copy current tactic</button>
+            <span className="tiny muted">Every extra tactic splits training time: each is less familiar.</span>
+          </div>
+        )}
+      </div>
+    </Card>
+  );
+}
+
+function Compare({ a, b, onClose }: { a: Tactic; b: Tactic; onClose: () => void }) {
+  const lines = diffLines(a, b);
+  const rows: [string, string, string][] = [
+    ['Out of possession', a.oopShape, b.oopShape], ['In possession', a.ipShape, b.ipShape],
+    ...(Object.keys(a.sliders) as (keyof Sliders)[]).map((k) => [k, String(Math.round(a.sliders[k] * 100)), String(Math.round(b.sliders[k] * 100))] as [string, string, string]),
+    ['Corners', a.setPieces.corners, b.setPieces.corners], ['Marking', a.setPieces.marking, b.setPieces.marking],
+    ['When leading', a.situational.leadMode.toFixed(2), b.situational.leadMode.toFixed(2)], ['When trailing', a.situational.trailMode.toFixed(2), b.situational.trailMode.toFixed(2)],
+    ['When level', a.situational.levelMode.toFixed(2), b.situational.levelMode.toFixed(2)],
+  ];
+  return (
+    <Card title={`Compare ${a.name} and ${b.name}`} actions={<button type="button" className="btn small" onClick={onClose}>Close</button>}>
+      <table className="data">
+        <thead><tr><th>Setting</th><th>{a.name}</th><th>{b.name}</th></tr></thead>
+        <tbody>{rows.map(([k, x, y]) => <tr key={k} className={x !== y ? 'diff-add' : ''}><td>{k}</td><td className="num">{x}</td><td className="num">{y}</td></tr>)}</tbody>
+      </table>
+      <div className="small muted" style={{ marginTop: 6 }}>{lines.length} differences. Tactic distance {tacticDistance(a, b).toFixed(2)}.</div>
+    </Card>
+  );
+}
