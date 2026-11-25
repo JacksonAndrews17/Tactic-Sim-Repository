@@ -13,7 +13,9 @@ import { useGame } from '../../store/game';
 import { useUi } from '../../store/ui';
 import type { ReadoutResult } from '../../worker/protocol';
 import { Pitch, type MoveMode, type PitchView } from '../components/Pitch';
+import { TacticCompare } from '../components/TacticCompare';
 import { Card, PhaseBar, Seg, Tag } from '../components/ui';
+import { USE_LABEL } from '../compare';
 import { f2, human, pct, posLabel } from '../format';
 
 type NumInstruction = 'buildUp' | 'patience' | 'freedom' | 'overload' | 'trap' | 'tackling' | 'crossEngage';
@@ -63,7 +65,7 @@ export function Tactics() {
   const [view, setView] = useState<PitchView>('both');
   const [selected, setSelected] = useState<number | null>(null);
   const [ro, setRo] = useState<ReadoutResult | null>(null);
-  const [compare, setCompare] = useState<string | null>(null);
+  const [compare, setCompare] = useState(false);
   const [newUse, setNewUse] = useState<OpponentBand>('stronger');
   const [snap, setSnap] = useState(true);
   const dragBase = useRef<Tactic | null>(null);
@@ -169,12 +171,12 @@ export function Tactics() {
         )}
       </div>
 
-      <TacticList club={club} activeId={saved.id} onActivate={(id) => void setActiveTactic(id)} onDelete={(id) => void deleteTactic(id)} onAdd={() => void addTactic(saved.id, newUse)} newUse={newUse} setNewUse={setNewUse} onCompare={setCompare} compare={compare} editable={editable} />
-      {compare && <Compare a={saved} b={club.tactics.find((t) => t.id === compare)!} onClose={() => setCompare(null)} />}
+      <TacticList club={club} activeId={saved.id} onActivate={(id) => void setActiveTactic(id)} onDelete={(id) => void deleteTactic(id)} onAdd={() => void addTactic(saved.id, newUse)} newUse={newUse} setNewUse={setNewUse} onCompare={() => setCompare((c) => !c)} compare={compare && club.tactics.length > 1} editable={editable} />
+      {compare && club.tactics.length > 1 && <TacticCompare club={club} activeId={saved.id} onClose={() => setCompare(false)} />}
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.6fr) minmax(0, 1fr) 290px', gap: 16, alignItems: 'start' }}>
+      <div className="tactics-grid">
         {/* pitch */}
-        <div className="stack">
+        <div className="stack t-pitch">
           <Card>
             <div className="row" style={{ marginBottom: 8 }}>
               <Seg label="Pitch view" value={view} onChange={setView} options={[{ v: 'ip', label: 'In possession' }, { v: 'oop', label: 'Out of possession' }, { v: 'both', label: 'Both' }, { v: 'combined', label: 'Combined' }]} />
@@ -267,7 +269,7 @@ export function Tactics() {
         </div>
 
         {/* instructions */}
-        <div className="stack">
+        <div className="stack t-ins">
           {PANELS.map((g) => (
             <Card key={g.title} title={g.title}>
               {g.controls.map((c) => <ControlRow key={c.kind === 'slider' || c.kind === 'ins' ? c.key : c.kind} c={c} draft={draft} ro={ro} editable={editable} edit={edit} />)}
@@ -291,7 +293,7 @@ export function Tactics() {
         </div>
 
         {/* readout rail */}
-        <ReadoutRail readout={r} draft={draft} saved={saved} january={january} />
+        <div className="t-ro"><ReadoutRail readout={r} draft={draft} saved={saved} january={january} /></div>
       </div>
     </>
   );
@@ -496,25 +498,25 @@ function BenchList({ draft, players, editable, onChange, onOpen }: { draft: Tact
 }
 
 function TacticList({ club, activeId, onActivate, onDelete, onAdd, newUse, setNewUse, onCompare, compare, editable }: {
-  club: ReturnType<typeof human>; activeId: string; onActivate: (id: string) => void; onDelete: (id: string) => void; onAdd: () => void; newUse: OpponentBand; setNewUse: (u: OpponentBand) => void; onCompare: (id: string | null) => void; compare: string | null; editable: boolean;
+  club: ReturnType<typeof human>; activeId: string; onActivate: (id: string) => void; onDelete: (id: string) => void; onAdd: () => void; newUse: OpponentBand; setNewUse: (u: OpponentBand) => void; onCompare: () => void; compare: boolean; editable: boolean;
 }) {
   const fam = (id: string) => {
     const t = club.tactics.find((x) => x.id === id)!;
     const xi = t.slots.map((s) => club.squad.find((p) => p.id === s.playerId)).filter(Boolean) as Player[];
     return xi.length ? xi.reduce((s, p) => s + (p.tacticFamiliarity[id] ?? 0.4), 0) / xi.length : 0;
   };
-  const useLabel: Record<OpponentBand, string> = { all: 'All opponents', stronger: 'Vs stronger', similar: 'Vs similar', weaker: 'Vs weaker' };
   return (
-    <Card>
-      <div className="row">
+    <Card title="Your tactics" actions={club.tactics.length > 1 && (
+      <button type="button" className="btn small" aria-pressed={compare} onClick={onCompare} data-testid="compare-tactics">{compare ? 'Hide comparison' : `Compare all ${club.tactics.length}`}</button>
+    )}>
+      <div className="tactic-list">
         {club.tactics.map((t) => (
-          <div key={t.id} className={`cardlet ${t.id === activeId ? 'selected' : ''}`} style={{ minWidth: 190 }}>
-            <div className="row"><b>{t.name}</b><span className="muted small">{useLabel[t.use]}</span></div>
+          <div key={t.id} className={`cardlet ${t.id === activeId ? 'selected' : ''}`} data-testid={`tactic-card-${t.name.slice(-1)}`}>
+            <div className="row"><b>{t.name}</b><span className="muted small">{USE_LABEL[t.use]}</span></div>
             <div className="bar-track"><div className="bar-fill" style={{ left: 0, width: `${fam(t.id) * 100}%` }} /></div>
             <div className="tiny muted">Familiarity {pct(fam(t.id))}</div>
             <div className="row">
               {t.id !== activeId && <button type="button" className="btn small" onClick={() => onActivate(t.id)}>Edit</button>}
-              {t.id !== activeId && <button type="button" className="btn small" onClick={() => onCompare(compare === t.id ? null : t.id)}>Compare</button>}
               {editable && club.tactics.length > 1 && <button type="button" className="btn small ghost danger" onClick={() => onDelete(t.id)}>Delete</button>}
             </div>
           </div>
@@ -530,28 +532,6 @@ function TacticList({ club, activeId, onActivate, onDelete, onAdd, newUse, setNe
           </div>
         )}
       </div>
-    </Card>
-  );
-}
-
-function Compare({ a, b, onClose }: { a: Tactic; b: Tactic; onClose: () => void }) {
-  const lines = diffLines(a, b);
-  const rows: [string, string, string][] = [
-    ['Out of possession', a.oopShape, b.oopShape], ['In possession', a.ipShape, b.ipShape],
-    ['Players placed off the preset', `${movedSlots(a, 'ip').length} in, ${movedSlots(a, 'oop').length} out`, `${movedSlots(b, 'ip').length} in, ${movedSlots(b, 'oop').length} out`],
-    ...(Object.keys(a.sliders) as (keyof Sliders)[]).map((k) => [k, String(Math.round(a.sliders[k] * 100)), String(Math.round(b.sliders[k] * 100))] as [string, string, string]),
-    ...INSTRUCTION_KEYS.map((k) => [INSTRUCTION_LABEL[k], fmtIns(withDefaults(a.instructions)[k]), fmtIns(withDefaults(b.instructions)[k])] as [string, string, string]),
-    ['Corners', a.setPieces.corners, b.setPieces.corners], ['Marking', a.setPieces.marking, b.setPieces.marking],
-    ['When leading', a.situational.leadMode.toFixed(2), b.situational.leadMode.toFixed(2)], ['When trailing', a.situational.trailMode.toFixed(2), b.situational.trailMode.toFixed(2)],
-    ['When level', a.situational.levelMode.toFixed(2), b.situational.levelMode.toFixed(2)],
-  ];
-  return (
-    <Card title={`Compare ${a.name} and ${b.name}`} actions={<button type="button" className="btn small" onClick={onClose}>Close</button>}>
-      <table className="data">
-        <thead><tr><th>Setting</th><th>{a.name}</th><th>{b.name}</th></tr></thead>
-        <tbody>{rows.map(([k, x, y]) => <tr key={k} className={x !== y ? 'diff-add' : ''}><td>{k}</td><td className="num">{x}</td><td className="num">{y}</td></tr>)}</tbody>
-      </table>
-      <div className="small muted" style={{ marginTop: 6 }}>{lines.length} differences. Tactic distance {tacticDistance(a, b).toFixed(2)}.</div>
     </Card>
   );
 }

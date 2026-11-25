@@ -15,6 +15,7 @@ import { Summer } from './screens/Summer';
 import { Analysis } from './screens/Analysis';
 import { History } from './screens/History';
 import { CareerOver } from './screens/CareerOver';
+import { Landing } from './screens/Landing';
 
 const NAV: { route: Route; label: string; key: string }[] = [
   { route: 'club', label: 'Club', key: '1' },
@@ -79,6 +80,15 @@ export function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, [career, go]);
 
+  if (route === 'home') {
+    return (
+      <>
+        <Landing onStart={() => go('new')} resume={career ? { label: `Back to ${human(career).name}`, go: () => go(clubRoute(career.phase)) } : undefined} />
+        {busy && <Busy text={busy} />}
+        {error && <ErrorToast text={error} onClose={clearError} />}
+      </>
+    );
+  }
   if (!career || route === 'new') {
     return (
       <>
@@ -93,28 +103,19 @@ export function App() {
   return (
     <div className="app">
       <nav className="rail" aria-label="Main">
-        <div className="brand">Tactic Simulator</div>
+        <button type="button" className="brand" onClick={() => go('home')} title="About Tactic Simulator">Tactic Simulator</button>
         {NAV.map((n) => (
           <button key={n.route} type="button" aria-current={active(n.route) ? 'page' : undefined} onClick={() => go(n.route === 'club' ? clubRoute(career.phase) : n.route)} title={`Alt+${n.key}`}>
             {n.label}
           </button>
         ))}
         <span className="spacer" />
-        <div className="small">Seed <b className="num">{career.seed}</b></div>
-        <label className="small" style={{ padding: '4px 10px' }}>
-          Theme{' '}
-          <select value={theme} onChange={(e) => setTheme(e.target.value as 'light' | 'dark' | 'system')} aria-label="Theme">
-            <option value="system">System</option>
-            <option value="light">Light</option>
-            <option value="dark">Dark</option>
-          </select>
-        </label>
-        <button type="button" className="small" onClick={() => { useGame.getState().quit(); go('new'); }}>Saves and new career</button>
+        <div className="rail-extra"><Extras seed={career.seed} theme={theme} setTheme={setTheme} onSaves={() => { useGame.getState().quit(); go('new'); }} /></div>
       </nav>
       <div className="main">
         <header className="topbar">
           <span className="swatch" style={{ background: club.colours.primary }} aria-hidden />
-          <b>{club.name}</b>
+          <b className="club-name">{club.name}</b>
           <div className="meta">
             <span>Season <b>{seasonName(career)}</b></span>
             <span>Phase <b data-testid="phase">{PHASE_NAME[career.phase]}</b></span>
@@ -146,12 +147,31 @@ export function App() {
           {route === 'analysis' && <Analysis />}
           {route === 'history' && <History />}
           {route === 'over' && <CareerOver />}
+          <div className="mobile-extra"><Extras seed={career.seed} theme={theme} setTheme={setTheme} onSaves={() => { useGame.getState().quit(); go('new'); }} /></div>
         </main>
       </div>
       <PlayerDrawer />
       {busy && <Busy text={busy} />}
       {error && <ErrorToast text={error} onClose={clearError} />}
     </div>
+  );
+}
+
+/** Seed, theme and saves: the foot of the rail on desktop, the foot of the page on a phone. */
+function Extras({ seed, theme, setTheme, onSaves }: { seed: string; theme: 'light' | 'dark' | 'system'; setTheme: (t: 'light' | 'dark' | 'system') => void; onSaves: () => void }) {
+  return (
+    <>
+      <div className="small">Seed <b className="num">{seed}</b></div>
+      <label className="small" style={{ padding: '4px 10px' }}>
+        Theme{' '}
+        <select value={theme} onChange={(e) => setTheme(e.target.value as 'light' | 'dark' | 'system')} aria-label="Theme">
+          <option value="system">System</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select>
+      </label>
+      <button type="button" className="small" onClick={onSaves}>Saves and new career</button>
+    </>
   );
 }
 

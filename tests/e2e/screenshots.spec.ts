@@ -33,6 +33,8 @@ test('capture every screen', async ({ page }) => {
   test.setTimeout(1_200_000);
   await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('/');
+  await shot(page, '00-landing');
+  await page.getByTestId('landing-start').click();
   await page.getByTestId('seed').fill('SHOT-SEED-1');
   await page.getByTestId('tier').selectOption('Upper midtable');
   await shot(page, '01-new-career');

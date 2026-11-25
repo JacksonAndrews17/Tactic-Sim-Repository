@@ -1,12 +1,14 @@
 /** UI store: route (mirrored in the URL hash), match view, player drawer, theme. */
 import { create } from 'zustand';
 
-export type Route = 'new' | 'club' | 'squad' | 'tactics' | 'season' | 'match' | 'january' | 'review' | 'summer' | 'analysis' | 'history' | 'over';
-const ROUTES: Route[] = ['new', 'club', 'squad', 'tactics', 'season', 'match', 'january', 'review', 'summer', 'analysis', 'history', 'over'];
+export type Route = 'home' | 'new' | 'club' | 'squad' | 'tactics' | 'season' | 'match' | 'january' | 'review' | 'summer' | 'analysis' | 'history' | 'over';
+const ROUTES: Route[] = ['home', 'new', 'club', 'squad', 'tactics', 'season', 'match', 'january', 'review', 'summer', 'analysis', 'history', 'over'];
 
 function fromHash(): { route: Route; arg: string | null } {
   const h = typeof location !== 'undefined' ? location.hash.replace(/^#\/?/, '') : '';
   const [r, arg] = h.split('/');
+  // the bare address is the landing page; a shared seed link goes straight to the new-career form
+  if (!r) return { route: typeof location !== 'undefined' && new URLSearchParams(location.search).has('seed') ? 'new' : 'home', arg: null };
   return { route: (ROUTES.includes(r as Route) ? r : 'new') as Route, arg: arg ?? null };
 }
 

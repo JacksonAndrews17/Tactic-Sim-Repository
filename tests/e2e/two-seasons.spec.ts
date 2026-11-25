@@ -41,6 +41,7 @@ test('two full seasons with a January change and a summer board pick', async ({ 
   page.on('pageerror', (e) => errors.push(e.message));
 
   await page.goto('/');
+  await page.getByTestId('landing-start').click();
   await page.getByTestId('seed').fill('E2E-SEED-01');
   await page.getByTestId('tier').selectOption('Title contenders');
   await page.getByTestId('start').click();
