@@ -16,7 +16,7 @@ export interface PlannedSub {
   slot: number;
   off: Player;
   on: Player;
-  reason: 'tired' | 'tactical';
+  reason: 'tired' | 'tactical' | 'protect' | 'push';
 }
 
 export interface MatchSelection {

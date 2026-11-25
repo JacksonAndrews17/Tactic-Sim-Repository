@@ -12,7 +12,7 @@ import type { Career, Tactic } from '../engine/model';
 import { roleChanged } from '../engine/morale';
 import { buildReadout, leagueAverageSliders, sliderTradeoff } from '../engine/readout';
 import { humanClub } from '../engine/season';
-import { cloneTactic, newTacticId, tacticDistance } from '../engine/tactics';
+import { cloneTactic, newTacticId, normaliseTactic, tacticDistance } from '../engine/tactics';
 import { SLIDER_KEYS, type Sliders } from '../engine/types';
 import type { Op, OpResult, ReadoutResult } from './protocol';
 
@@ -32,6 +32,8 @@ export class EngineHost {
         return this.career;
       case 'load':
         if (op.career.version !== SAVE_VERSION) throw new Error(`Save version ${op.career.version} is not supported (expected ${SAVE_VERSION})`);
+        // saves from before the instructions: default the missing fields
+        for (const club of op.career.clubs) for (const t of club.tactics) normaliseTactic(t);
         this.career = op.career;
         return this.career;
       case 'toJanuary': {

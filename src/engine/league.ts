@@ -3,6 +3,7 @@
  * the engine, until par by rank matches the strength template (docs/04 sections 3 and 4).
  * Also the team-building helpers every match uses: engine team from a club's XI, bench gap, par.
  */
+import { instructionFit } from './instructions';
 import { ARCHETYPE_NAMES, type ArchetypeName } from './archetypes';
 import { pairKey } from './familiarity';
 import { simulateMatch } from './match';
@@ -92,6 +93,7 @@ export function staticEngineTeam(club: Club, t: Tactic, norm: Norm, familiarity 
     chemistry: chemistry ?? club.aiChemistry,
     familiarity,
     benchGap: benchGap(xi, bench, t, norm),
+    fit: instructionFit(xi),
   };
 }
 
@@ -130,7 +132,7 @@ export function availabilityEngineTeam(club: Club, t: Tactic, norm: Norm, famili
     for (const k of PHASE_KEYS) acc[k] += r[k] / samples;
     gap += benchGap(xi, benchAll.filter((p) => !used.has(p.id)), t, norm) / samples;
   }
-  return { ratings: acc, tactic: toEngineTactic(t), chemistry, familiarity, benchGap: gap };
+  return { ratings: acc, tactic: toEngineTactic(t), chemistry, familiarity, benchGap: gap, fit: instructionFit(base) };
 }
 
 /** Each club picks the preset with the best expected points vs an average side (common random numbers). */

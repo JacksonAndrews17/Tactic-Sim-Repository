@@ -1,0 +1,26 @@
+{
+  "note": "Payoff coefficients for the eight instructions, phase pressing and situational substitutions. Balanced coefficients are set by scripts/balance-instructions.ts (research/balance_sliders.py method: neutral squad, high end 0.85 vs low end 0.15, others neutral, bisection on one coefficient). Fixed coefficients are design choices.",
+  "coefficients": {
+    "bu_ret": { "value": 0.3, "method": "balanced" },
+    "bu_skip": { "value": 0.5, "method": "fixed: share of the press bypassed going over it, relative to directness's dir_skip" },
+    "pat_q": { "value": 0.3, "method": "balanced" },
+    "pat_vol": { "value": 0.5, "method": "fixed: shot-volume logit per unit of patience" },
+    "cf_sd": { "value": 0.35, "method": "fixed: SD of the log chance-quality shock per unit of expressiveness (mean-neutral)" },
+    "cf_disc": { "value": 0.1, "method": "balanced" },
+    "cf_flair": { "value": 1.0, "method": "fixed: chance-quality gain per flair profile unit per unit of expressiveness" },
+    "ov_gain": { "value": 1.0, "method": "fixed: creation logit per unit of flank edge (yours vs their side) at full overload" },
+    "ov_cost": { "value": 0.06, "method": "fixed: predictability cost at full overload; left and right are symmetric for a neutral squad" },
+    "trap_bite": { "value": 0.4, "method": "balanced" },
+    "trap_open": { "value": 0.3, "method": "fixed: progression logit the opponent gains in the zone the trap opens" },
+    "tk_regain": { "value": 0.25, "method": "fixed: build-up and progression logit taken from the opponent per unit of aggression" },
+    "tk_sp": { "value": 0.6, "method": "balanced" },
+    "tk_fouls": { "value": 1.2, "method": "fixed: relative change in fouls per unit of aggression (stats only)" },
+    "ce_cross": { "value": 0.4, "method": "balanced" },
+    "ce_inside": { "value": 0.3, "method": "fixed: creation logit the opponent gains inside per unit of contesting" },
+    "ot_cut": { "value": 0.25, "method": "fixed: chance-creation logit removed by the trap" },
+    "ot_fail": { "value": 0.05, "method": "balanced" },
+    "ot_xg": { "value": 0.35, "method": "fixed: xG of a one-on-one when the trap fails" },
+    "restart_share": { "value": 0.25, "method": "fixed: share of the opponent's build-up sequences that start from goal kicks and other deep restarts" },
+    "sub_shift": { "value": 0.04, "method": "fixed: cap on the rating shift per situational substitution" }
+  }
+}

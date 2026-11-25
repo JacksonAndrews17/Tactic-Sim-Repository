@@ -1,5 +1,6 @@
 /** Game-level data model: tactics, clubs, the career. Plain serialisable data. */
 import type { ArchetypeName } from './archetypes';
+import type { Instructions, RestartPress } from './instructions';
 import type { Player, PlayingTimeRole, Position } from './players';
 import type { EngineTactic, MatchSim, PhaseRatings, Situational, Sliders, TeamMatchStats } from './types';
 
@@ -22,6 +23,10 @@ export interface Tactic {
   bench: string[]; // bench order preference (up to 10)
   sliders: Sliders;
   situational: Situational;
+  /** The eight instructions beyond the six sliders (docs/02 section 3). */
+  instructions: Instructions;
+  /** Out-of-possession settings against restarts from deep; null = same as settled possession. */
+  restartPress: RestartPress | null;
   setPieces: { corners: CornerRoutine; marking: MarkingScheme };
   /** Which opponents this tactic is used against (opponent variants). */
   use: OpponentBand;
@@ -82,7 +87,7 @@ export interface SubEvent {
   clubId: string;
   off: string;
   on: string;
-  reason: 'tired' | 'injury' | 'tactical';
+  reason: 'tired' | 'injury' | 'tactical' | 'protect' | 'push';
 }
 
 export interface PlayerMatchLine {

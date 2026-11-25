@@ -9,6 +9,7 @@ import { bestRole, composite, CORNER_WEIGHTS, MARKING_WEIGHTS, roleSuitabilityZ,
 import { rolesForPosition } from './roles';
 import { getShape, type Shape } from './shapes';
 import type { EngineTactic, Situational, Sliders } from './types';
+import { DEFAULT_INSTRUCTIONS, instructionChanges, withDefaults, type Instructions, type RestartPress } from './instructions';
 import { SLIDER_KEYS } from './types';
 
 export const DEFAULT_SITUATIONAL: Situational = { leadMode: 0, leadFrom: 70, trailMode: 0.5, trailFrom: 70, levelMode: 0, levelFrom: 80 };
@@ -37,7 +38,30 @@ export function situationalOf(t: EngineTactic): Situational {
 }
 
 export function toEngineTactic(t: Tactic): EngineTactic {
-  return { ...t.sliders, ...t.situational };
+  return { ...t.sliders, ...t.situational, ins: withDefaults(t.instructions), restart: t.restartPress ?? null };
+}
+
+/**
+ * AI style defaults for the instructions (career clubs only; the calibration labs' template league
+ * keeps every instruction neutral, docs/DEVIATIONS.md D10).
+ */
+export const ARCHETYPE_INSTRUCTIONS: Record<ArchetypeName, { ins: Partial<Instructions>; restart: RestartPress | null }> = {
+  Gegenpress: { ins: { tackling: 0.7, trap: 0.5, trapSide: 'wide', freedom: 0.55 }, restart: { engagement: 0.95, line: 0.8, trap: 0.6 } },
+  'Control possession': { ins: { buildUp: 0.2, patience: 0.75, freedom: 0.4, tackling: 0.45 }, restart: { engagement: 0.8, line: 0.65, trap: 0 } },
+  'Vertical possession': { ins: { buildUp: 0.35, patience: 0.45, freedom: 0.6 }, restart: null },
+  'Wing play': { ins: { patience: 0.35, crossEngage: 0.55 }, restart: null },
+  Direct: { ins: { buildUp: 0.85, patience: 0.3, tackling: 0.6 }, restart: null },
+  'Fluid counter': { ins: { freedom: 0.65, patience: 0.4 }, restart: null },
+  'Low block counter': { ins: { crossEngage: 0.25, tackling: 0.55 }, restart: null },
+  Balanced: { ins: {}, restart: null },
+};
+
+/** Fill instructions and restart press missing from older saves. */
+export function normaliseTactic(t: Tactic): Tactic {
+  if (!t.instructions) t.instructions = { ...DEFAULT_INSTRUCTIONS };
+  else t.instructions = withDefaults(t.instructions);
+  if (t.restartPress === undefined) t.restartPress = null;
+  return t;
 }
 
 /** Slot order for greedy XI picking: scarcest positions first. */
@@ -120,6 +144,8 @@ export function buildPresetTactic(players: Player[], style: ArchetypeName, pop: 
     bench: benchOrder(players, xi, ip, oop, pop),
     sliders: slidersOf(eng),
     situational: situationalOf(eng),
+    instructions: withDefaults(ARCHETYPE_INSTRUCTIONS[style].ins),
+    restartPress: ARCHETYPE_INSTRUCTIONS[style].restart ? { ...ARCHETYPE_INSTRUCTIONS[style].restart! } : null,
     setPieces: bestSetPieces(xi.filter(Boolean) as Player[]),
     use: 'all',
   };
@@ -157,7 +183,17 @@ export function tacticDistance(a: Tactic, b: Tactic): number {
     if (a.slots[i].ipRole !== b.slots[i].ipRole) roleChanges++;
     if (a.slots[i].oopRole !== b.slots[i].oopRole) roleChanges++;
   }
-  const slider = SLIDER_KEYS.reduce((s, k) => s + Math.abs(a.sliders[k] - b.sliders[k]), 0) / SLIDER_KEYS.length;
+  // the instructions and restart press join the slider-change term: a toggle or a side change counts as a full change
+  const ia = withDefaults(a.instructions), ib = withDefaults(b.instructions);
+  const ra = a.restartPress ?? { engagement: a.sliders.engagement, line: a.sliders.line, trap: ia.trap };
+  const rb = b.restartPress ?? { engagement: b.sliders.engagement, line: b.sliders.line, trap: ib.trap };
+  const changes = [
+    ...SLIDER_KEYS.map((k) => Math.abs(a.sliders[k] - b.sliders[k])),
+    ...instructionChanges(ia, ib),
+    Math.max(Math.abs(ra.engagement - rb.engagement), Math.abs(ra.line - rb.line), Math.abs(ra.trap - rb.trap)),
+  ];
+  // divided by the six sliders' count, so a pure slider change costs exactly what it did in v1
+  const slider = changes.reduce((s, v) => s + v, 0) / SLIDER_KEYS.length;
   const d = 0.25 * moved(ipA, ipB) + 0.25 * moved(oopA, oopB) + 0.2 * (roleChanges / 22) + 0.3 * Math.min(1, 2 * slider);
   return Math.min(1, d);
 }
