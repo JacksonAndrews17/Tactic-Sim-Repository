@@ -14,6 +14,7 @@ import type { Player } from './players';
 import { computePopStats, normalisationFrom, phaseRatings, slotScore, teamPhaseValues, type PopStats, type XiEntry } from './ratings';
 import { Rng } from './rng';
 import { getShape } from './shapes';
+import { tacticGeometry } from './positions';
 import { generateSquad, shiftQuality } from './squadgen';
 import { ARCHETYPE_SETUP, buildPresetTactic, toEngineTactic, xiEntries } from './tactics';
 import type { EngineTeam, PhaseRatings } from './types';
@@ -55,7 +56,7 @@ const SUB_SLOTS = [7, 8, 10, 9, 6];
  */
 export function benchGap(xi: XiEntry[], benchPlayers: Player[], t: Tactic, norm: Norm, slotsOff: number[] = SUB_SLOTS): number {
   if (!benchPlayers.length || xi.length < 11) return 0.35;
-  const ip = getShape(t.ipShape, 'ip');
+  const ip = tacticGeometry(t);
   const sp = t.setPieces;
   const before = meanRating(phaseRatings(xi, sp, ip, norm));
   const used = new Set<string>();
@@ -85,7 +86,7 @@ export function benchGap(xi: XiEntry[], benchPlayers: Player[], t: Tactic, norm:
 export function staticEngineTeam(club: Club, t: Tactic, norm: Norm, familiarity = 0.95, chemistry?: number): EngineTeam {
   const byId = new Map(club.squad.map((p) => [p.id, p]));
   const xi = xiEntries(t, byId).map((e) => ({ ...e, condition: 100 }));
-  const ip = getShape(t.ipShape, 'ip');
+  const ip = tacticGeometry(t);
   const bench = t.bench.map((id) => byId.get(id)).filter(Boolean) as Player[];
   return {
     ratings: phaseRatings(xi, t.setPieces, ip, norm),
@@ -106,7 +107,7 @@ export function staticEngineTeam(club: Club, t: Tactic, norm: Norm, familiarity 
 export function availabilityEngineTeam(club: Club, t: Tactic, norm: Norm, familiarity: number, chemistry: number, seed: string, samples = 16): EngineTeam {
   const byId = new Map(club.squad.map((p) => [p.id, p]));
   const base = xiEntries(t, byId).map((e) => ({ ...e, condition: 93 }));
-  const ip = getShape(t.ipShape, 'ip');
+  const ip = tacticGeometry(t);
   const benchAll = t.bench.map((id) => byId.get(id)).filter(Boolean) as Player[];
   const others = club.squad.filter((p) => !t.slots.some((s) => s.playerId === p.id));
   const rng = new Rng(seed);

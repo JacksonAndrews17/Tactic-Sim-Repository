@@ -2,6 +2,7 @@
 import type { ArchetypeName } from './archetypes';
 import type { Instructions, RestartPress } from './instructions';
 import type { Player, PlayingTimeRole, Position } from './players';
+import type { CustomPositions } from './positions';
 import type { EngineTactic, MatchSim, PhaseRatings, Situational, Sliders, TeamMatchStats } from './types';
 
 export type CornerRoutine = 'near' | 'far' | 'short';
@@ -30,6 +31,11 @@ export interface Tactic {
   setPieces: { corners: CornerRoutine; marking: MarkingScheme };
   /** Which opponents this tactic is used against (opponent variants). */
   use: OpponentBand;
+  /**
+   * Sandbox positions: custom coordinates per phase, anchored on the two preset shapes above.
+   * Absent (old saves, every AI club) means the presets.
+   */
+  positions?: CustomPositions | null;
 }
 
 export type Phase = 'preseason' | 'first-half' | 'january' | 'second-half' | 'review' | 'summer' | 'over';

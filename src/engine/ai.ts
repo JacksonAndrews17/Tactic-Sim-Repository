@@ -6,15 +6,14 @@
 import type { Club } from './model';
 import type { Player, PlayingTimeRole } from './players';
 import { slotScore, type PopStats } from './ratings';
-import { getShape } from './shapes';
+import { tacticShapes } from './positions';
 import { activeTactic, bestRolesFor, benchOrder, pickXi, ARCHETYPE_SETUP } from './tactics';
 import { isAvailable } from './fitness';
 
 /** Playing-time roles from the favourite XI and bench order: 2 Star, 4 Important, 5 Regular, then Squad, prospects, Fringe, Emergency. */
 export function defaultRoles(club: Club, pop: PopStats): Record<string, PlayingTimeRole> {
   const t = activeTactic(club);
-  const ip = getShape(t.ipShape, 'ip');
-  const oop = getShape(t.oopShape, 'oop');
+  const { ip, oop } = tacticShapes(t);
   const byId = new Map(club.squad.map((p) => [p.id, p]));
   const out: Record<string, PlayingTimeRole> = {};
   const xi = t.slots
@@ -46,8 +45,7 @@ export function applyRoles(club: Club, roles: Record<string, PlayingTimeRole>): 
 /** Refresh an AI club's favourite XI, roles and bench for its style (after transfers or development). */
 export function refreshAiTactic(club: Club, pop: PopStats): void {
   const t = activeTactic(club);
-  const ip = getShape(t.ipShape, 'ip');
-  const oop = getShape(t.oopShape, 'oop');
+  const { ip, oop } = tacticShapes(t);
   const xi = pickXi(club.squad, ip, oop, pop, isAvailable);
   const prefer = ARCHETYPE_SETUP[club.style].prefer;
   t.slots = xi.map((p, i) => (p ? { playerId: p.id, ...bestRolesFor(p, ip, oop, i, pop, prefer) } : t.slots[i]));

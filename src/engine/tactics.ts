@@ -8,6 +8,7 @@ import type { Player } from './players';
 import { composite, CORNER_WEIGHTS, MARKING_WEIGHTS, roleSuitabilityZ, slotScore, type PopStats, type XiEntry } from './ratings';
 import { rolesForSlot } from './roles';
 import { getShape, type Shape } from './shapes';
+import { clampPoint, tacticGeometry, tacticShapes, type Point, type Side } from './positions';
 import type { EngineTactic, Situational, Sliders } from './types';
 import { DEFAULT_INSTRUCTIONS, instructionChanges, withDefaults, type Instructions, type RestartPress } from './instructions';
 import { SLIDER_KEYS } from './types';
@@ -56,11 +57,18 @@ export const ARCHETYPE_INSTRUCTIONS: Record<ArchetypeName, { ins: Partial<Instru
   Balanced: { ins: {}, restart: null },
 };
 
-/** Fill instructions and restart press missing from older saves. */
+/** Fill instructions and restart press missing from older saves; keep only well-formed custom positions. */
 export function normaliseTactic(t: Tactic): Tactic {
   if (!t.instructions) t.instructions = { ...DEFAULT_INSTRUCTIONS };
   else t.instructions = withDefaults(t.instructions);
   if (t.restartPress === undefined) t.restartPress = null;
+  if (t.positions) {
+    const ok = (v: unknown): v is Point[] => Array.isArray(v) && v.length === 11 && v.every((p) => p && Number.isFinite(p.x) && Number.isFinite(p.y));
+    const ip = ok(t.positions.ip) ? t.positions.ip.map((p, i) => clampPoint(i, p)) : undefined;
+    const oop = ok(t.positions.oop) ? t.positions.oop.map((p, i) => clampPoint(i, p)) : undefined;
+    t.positions = ip || oop ? { ...(ip ? { ip } : {}), ...(oop ? { oop } : {}) } : undefined;
+    if (!t.positions) delete t.positions;
+  }
   return t;
 }
 
@@ -101,7 +109,7 @@ export function bestRolesFor(p: Player, ip: Shape, oop: Shape, slot: number, pop
 
 /** Replace any role a slot no longer allows (shape changes, older saves) with the best allowed one. */
 export function validateRoles(t: Tactic, players: Player[], pop: PopStats): void {
-  const ip = getShape(t.ipShape, 'ip'), oop = getShape(t.oopShape, 'oop');
+  const { ip, oop } = tacticShapes(t);
   const byId = new Map(players.map((p) => [p.id, p]));
   t.slots.forEach((s, i) => {
     const okIp = rolesForSlot(ip, oop, i, 'ip').some((r) => r.id === s.ipRole);
@@ -168,13 +176,14 @@ export function buildPresetTactic(players: Player[], style: ArchetypeName, pop: 
 }
 
 export function xiEntries(t: Tactic, byId: Map<string, Player>, overrides?: Map<number, Player>): XiEntry[] {
-  const ip = getShape(t.ipShape, 'ip');
-  const oop = getShape(t.oopShape, 'oop');
+  const g = tacticGeometry(t);
   const out: XiEntry[] = [];
   t.slots.forEach((s, i) => {
     const p = overrides?.get(i) ?? (s.playerId ? byId.get(s.playerId) : undefined);
     if (!p) return;
-    out.push({ player: p, ipPos: ip.slots[i].pos, oopPos: oop.slots[i].pos, ipRole: s.ipRole, oopRole: s.oopRole });
+    const e: XiEntry = { player: p, ipPos: g.ip.slots[i].pos, oopPos: g.oop.slots[i].pos, ipRole: s.ipRole, oopRole: s.oopRole };
+    if (g.slots) e.geo = g.slots[i];
+    out.push(e);
   });
   return out;
 }
@@ -191,8 +200,9 @@ export function activeTactic(c: Club): Tactic {
  * familiarity).
  */
 export function tacticDistance(a: Tactic, b: Tactic): number {
-  const ipA = getShape(a.ipShape, 'ip'), ipB = getShape(b.ipShape, 'ip');
-  const oopA = getShape(a.oopShape, 'oop'), oopB = getShape(b.oopShape, 'oop');
+  // custom positions compare by their coordinates and effective labels
+  const { ip: ipA, oop: oopA } = tacticShapes(a);
+  const { ip: ipB, oop: oopB } = tacticShapes(b);
   const moved = (x: Shape, y: Shape) => x.slots.filter((sl, i) => Math.hypot(sl.x - y.slots[i].x, sl.y - y.slots[i].y) > 6 || sl.pos !== y.slots[i].pos).length / 11;
   let roleChanges = 0;
   for (let i = 0; i < 11; i++) {
@@ -220,4 +230,36 @@ export function familiarityAfter(current: number, distance: number): number {
 
 export function cloneTactic(t: Tactic): Tactic {
   return JSON.parse(JSON.stringify(t)) as Tactic;
+}
+
+/**
+ * Place one slot on one phase's pitch (sandbox positions, positions.ts). A phase whose eleven end
+ * up exactly on its preset is dropped, so a tactic dragged back onto its preset is the preset again.
+ */
+export function placeSlot(t: Tactic, side: Side, slot: number, p: Point): void {
+  const preset = getShape(side === 'ip' ? t.ipShape : t.oopShape, side);
+  const pts = (t.positions?.[side] ?? preset.slots.map((s) => ({ x: s.x, y: s.y }))).map((q) => ({ ...q }));
+  pts[slot] = clampPoint(slot, p);
+  const next = { ...(t.positions ?? {}) };
+  if (pts.every((q, i) => q.x === preset.slots[i].x && q.y === preset.slots[i].y)) delete next[side];
+  else next[side] = pts;
+  if (next.ip || next.oop) t.positions = next;
+  else delete t.positions;
+}
+
+/** Back to the preset coordinates on the given phases. */
+export function resetPositions(t: Tactic, sides: Side[]): void {
+  if (!t.positions) return;
+  const next = { ...t.positions };
+  for (const s of sides) delete next[s];
+  if (next.ip || next.oop) t.positions = next;
+  else delete t.positions;
+}
+
+/** Slots placed away from the preset on one phase (more than 0.5 units). */
+export function movedSlots(t: Tactic, side: Side): number[] {
+  const pts = t.positions?.[side];
+  if (!pts) return [];
+  const preset = getShape(side === 'ip' ? t.ipShape : t.oopShape, side);
+  return pts.map((q, i) => (Math.hypot(q.x - preset.slots[i].x, q.y - preset.slots[i].y) > 0.5 ? i : -1)).filter((i) => i >= 0);
 }
