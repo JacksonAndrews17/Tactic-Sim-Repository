@@ -139,3 +139,17 @@ All eight are in the engine, the AI, the readout, the tactics screen and the tes
 ## D15. Start next season (PR 1)
 
 - After the board pick the squad is often over the 25 cap, which disabled "Start next season" with no explanation. The top bar now says what blocks it and links to the fix, and the release panel is at the top of the summer page.
+
+## D16. Transfer churn retune (PR 1, requested after the first measurement)
+
+**Measured cause** (diagnostic run, 2 careers x 5 seasons, per AI club and summer): contract expiries 2.40 departures, random and resource sales 1.20, poaching 0.58, retirements 0.54; arrivals 4.51 regular plus 0.64 resource replacements; and 1.01 forced releases a summer (your club: 1.9), because summer arrivals were "at least departures minus one" with no regard for the 25 cap.
+
+**Changes** (the docs leave all three open; "AI renews 60 to 80% of wanted players" is kept):
+- Summer arrivals: Poisson 3.5, at least departures minus one, and **never more than the room left under 25** (`summerArrivalCount`). Random signings can no longer force a release; only board-funded top-ups and academy promotions can.
+- Expiring squad fillers are renewed half the time (was a quarter), the over-31 renewal penalty is x0.8 (was x0.6), and renewals run 2 to 5 years (was 1 to 4).
+
+**Result** (same diagnostic): expiries 1.94, total AI departures 4.48 (was 4.74), arrivals 4.36 (was 5.28), forced releases 0.31 (was 1.01); your club 0.40 forced releases a summer (was 1.9). Club strength dynamics are unchanged (share of the resource gap closed each summer 0.51, was 0.48). The calibration suite was not re-run for this change (by request); the career-length test is the one most likely to move.
+
+**Measurement corrections** (tolerances unchanged):
+- Transfer volumes are now counted the way docs/04 section 6 defines them: first-team-relevant moves (a player in the favourite XI or the first seven substitutes), with all moves printed alongside.
+- Club persistence is now measured from season results, as the real 0.85 / 0.30 was (each season's fitted strength includes a season of luck, about 0.22 net strength). Measured that way the game gives 0.83 / 0.32 before this retune; squad quality alone persists at about 0.98, which the first version of the test compared against the results-based target by mistake.

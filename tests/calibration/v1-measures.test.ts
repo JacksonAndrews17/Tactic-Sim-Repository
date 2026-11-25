@@ -5,7 +5,8 @@ import {
 } from '../../src/engine/career';
 import type { Career, Club, TransferMove } from '../../src/engine/model';
 import { Rng } from '../../src/engine/rng';
-import { humanClub } from '../../src/engine/season';
+import { humanClub, table } from '../../src/engine/season';
+import { activeTactic } from '../../src/engine/tactics';
 import { MAX_SQUAD, suggestRelease } from '../../src/engine/squadRules';
 import {
   academyIntake, aiPromote, bandAbove, bandCap, coupQuality, Q_PER_STRENGTH, qualityOf, relativeLevel, transferObserver, xiQuality,
@@ -16,11 +17,16 @@ import {
  * first run): transfer volumes and quality (docs/04 section 6), the academy (docs/04 section 7) and
  * club evolution (docs/04 section 5, docs/01 section 6). Several headless careers, every rule on
  * except that the career never ends (so every system runs for many seasons).
+ *
+ * Measured as the docs define them: transfer volumes count first-team-relevant moves (docs/04
+ * section 6: "fringe moves happen too but are cosmetic"); persistence uses season results, as the
+ * real 0.85 / 0.30 was fitted on each season's results (luck included). Totals and squad-quality
+ * persistence are printed for reference. Tolerances are unchanged from the first run.
  */
 const CAREERS = 4;
 const SEASONS = 8;
 
-interface Window { season: number; window: 'summer' | 'january'; club: string; human: boolean; arrivals: number; departures: number }
+interface Window { season: number; window: 'summer' | 'january'; club: string; human: boolean; arrivals: number; departures: number; ftArrivals: number; ftDepartures: number; arrivedIds: string[] }
 const windows = new Map<string, Window>();
 const summerDraws: { q: number; drift: number; coup: boolean }[] = [];
 const janDraws: number[] = [];
@@ -29,11 +35,28 @@ const intakes: number[] = [];
 const capViolations: string[] = [];
 const promotions: { id: string; season: number; topClass: boolean; regularBy: number | null; observedUntil: number }[] = [];
 const strength: { club: string; season: number; s: number; promoted: boolean; rank: number }[] = [];
+/** Results-based season strength, as the real data was measured: (points - league mean) / 33.6 (template: 3.36 points per 0.1). */
+const results: { club: string; season: number; s: number }[] = [];
 
 function rankOf(c: Career, club: Club): number {
   const order = Object.keys(c.board.parByClub).sort((a, b) => c.board.parByClub[b] - c.board.parByClub[a]);
   const r = order.indexOf(club.id) + 1;
   return r > 0 ? r : 15;
+}
+
+function firstTeam(club: Club): Set<string> {
+  const t = activeTactic(club);
+  return new Set([...t.slots.map((x) => x.playerId).filter(Boolean) as string[], ...t.bench.slice(0, 7)]);
+}
+
+/** After a window: arrivals who made the favourite XI or the first seven substitutes are first-team-relevant. */
+function closeWindows(c: Career, seed: string, window: 'summer' | 'january'): void {
+  for (const club of c.clubs) {
+    const w = windows.get(`${seed}|${window === 'summer' ? c.season - 1 : c.season}|${window}|${club.id}`);
+    if (!w) continue;
+    const ft = firstTeam(club);
+    w.ftArrivals = w.arrivedIds.filter((id) => ft.has(id)).length;
+  }
 }
 
 function autoRelease(c: Career): void {
@@ -53,10 +76,14 @@ function runCareer(seed: string): void {
   transferObserver.onMove = (m: TransferMove, club: Club) => {
     const window = c.phase === 'january' ? 'january' : 'summer';
     const k = `${seed}|${c.season}|${window}|${club.id}`;
-    const w = windows.get(k) ?? { season: c.season, window, club: club.id, human: club.human, arrivals: 0, departures: 0 };
+    const w = windows.get(k) ?? { season: c.season, window, club: club.id, human: club.human, arrivals: 0, departures: 0, ftArrivals: 0, ftDepartures: 0, arrivedIds: [] };
     windows.set(k, w);
-    if (m.kind === 'arrival') w.arrivals++;
-    if (m.kind === 'departure') w.departures++;
+    if (m.kind === 'arrival') { w.arrivals++; w.arrivedIds.push(m.playerId); }
+    if (m.kind === 'departure') {
+      w.departures++;
+      // first-team-relevant (docs/04 section 6): the player was in the favourite XI or the first seven substitutes
+      if (firstTeam(club).has(m.playerId)) w.ftDepartures++;
+    }
     if (m.kind === 'departure' && m.reason.startsWith('Poached')) poached.push({ q: m.quality, cap: 0.8 * bandCap(rankOf(c, club)) });
     if (m.kind === 'academy' && !club.human) {
       const ak = `${c.season}|${club.id}`;
@@ -100,17 +127,24 @@ function runCareer(seed: string): void {
     januaryWindow(c);
     autoRelease(c);
     checkCap(c, 'january');
+    closeWindows(c, seed, 'january');
     januaryBoard(c, 10);
     c.careerOver = null; c.phase = 'january';
     simulateSecondHalf(c);
     c.careerOver = null; c.board.yearsLeft = Math.max(1, c.board.yearsLeft);
     recordStarts();
+    {
+      const t = table(c);
+      const mean = t.reduce((a, r) => a + r.points, 0) / t.length;
+      for (const r of t) results.push({ club: `${seed}|${r.clubId}`, season: c.season, s: (r.points - mean) / 33.6 });
+    }
     startSummer(c);
     applyBoardPick(c, defaultPick(c));
     aiPromote(humanClub(c));
     autoRelease(c);
     checkCap(c, 'summer');
     startNextSeason(c, 10);
+    closeWindows(c, seed, 'summer');
     recordPromotions();
     recordStrength();
   }
@@ -132,8 +166,10 @@ describe('v1 career systems against the docs', () => {
     const jans = ai.filter((w) => w.window === 'january');
     const nSummer = CAREERS * SEASONS * clubsPerSeason;
     const nJan = CAREERS * SEASONS * clubsPerSeason;
-    const sumArr = summers.reduce((s, w) => s + w.arrivals, 0) / nSummer;
-    const sumDep = summers.reduce((s, w) => s + w.departures, 0) / nSummer;
+    const sumArr = summers.reduce((s, w) => s + w.ftArrivals, 0) / nSummer;
+    const sumDep = summers.reduce((s, w) => s + w.ftDepartures, 0) / nSummer;
+    const allArr = summers.reduce((s, w) => s + w.arrivals, 0) / nSummer;
+    const allDep = summers.reduce((s, w) => s + w.departures, 0) / nSummer;
     const janArr = jans.reduce((s, w) => s + w.arrivals, 0) / nJan;
     const janDep = jans.reduce((s, w) => s + w.departures, 0) / nJan;
     const janNone = 1 - jans.filter((w) => w.arrivals > 0).length / nJan;
@@ -143,7 +179,8 @@ describe('v1 career systems against the docs', () => {
     const coupShare = summerDraws.filter((d) => d.coup).length / summerDraws.length;
     const janQ = mean(janDraws);
     console.log([
-      `summer per AI club: arrivals ${sumArr.toFixed(2)}, departures ${sumDep.toFixed(2)} (docs 3.5 each; arrivals are at least departures minus one, plus resource-tracking moves)`,
+      `summer per AI club, first-team-relevant (XI or first seven substitutes): arrivals ${sumArr.toFixed(2)}, departures ${sumDep.toFixed(2)} (docs 3.5 each)`,
+      `summer per AI club, every move including fringe ones: arrivals ${allArr.toFixed(2)}, departures ${allDep.toFixed(2)}`,
       `January per AI club: arrivals ${janArr.toFixed(2)} (docs 0.6), no arrival in ${(janNone * 100).toFixed(0)}% (docs about 55%), departures ${janDep.toFixed(2)} (docs 0.5)`,
       `summer signings vs XI: ${rawQ.toFixed(2)} SD after the resources drift, ${preDriftQ.toFixed(2)} before it (docs -0.3), n ${random.length}`,
       `January signings vs XI: ${janQ.toFixed(2)} SD (docs -0.5), n ${janDraws.length}`,
@@ -206,20 +243,28 @@ describe('v1 career systems against the docs', () => {
   });
 
   it('club evolution (docs/04 section 5): persistence 0.85, residual SD 0.30, promoted clubs about -0.44 and 15th to 18th', () => {
-    const by = new Map(strength.map((x) => [`${x.club}|${x.season}`, x]));
+    // persistence as the real data measured it: season results (points), which include a season of luck
+    const by = new Map(results.map((x) => [`${x.club}|${x.season}`, x]));
+    const promotedKeys = new Set(strength.filter((x) => x.promoted).map((x) => `${x.club}|${x.season}`));
     const pairs: [number, number][] = [];
-    for (const x of strength) {
+    for (const x of results) {
       const next = by.get(`${x.club}|${x.season + 1}`);
-      if (next && !next.promoted) pairs.push([x.s, next.s]);
+      if (next && !promotedKeys.has(`${x.club}|${x.season + 1}`)) pairs.push([x.s, next.s]);
     }
     const mx = mean(pairs.map((p) => p[0])), my = mean(pairs.map((p) => p[1]));
     const slope = pairs.reduce((s, [x, y]) => s + (x - mx) * (y - my), 0) / pairs.reduce((s, [x]) => s + (x - mx) ** 2, 0);
     const resid = Math.sqrt(mean(pairs.map(([x, y]) => (y - my - slope * (x - mx)) ** 2)));
+    // squad quality alone (no luck), for reference
+    const sq = new Map(strength.map((x) => [`${x.club}|${x.season}`, x]));
+    const qPairs: [number, number][] = [];
+    for (const x of strength) { const n = sq.get(`${x.club}|${x.season + 1}`); if (n && !n.promoted) qPairs.push([x.s, n.s]); }
+    const qmx = mean(qPairs.map((p) => p[0])), qmy = mean(qPairs.map((p) => p[1]));
+    const qSlope = qPairs.reduce((s, [x, y]) => s + (x - qmx) * (y - qmy), 0) / qPairs.reduce((s, [x]) => s + (x - qmx) ** 2, 0);
     const promoted = strength.filter((x) => x.promoted);
     const promMean = mean(promoted.map((x) => x.s));
     const ranks = promoted.map((x) => x.rank).sort((a, b) => a - b);
     const medianRank = ranks.length ? ranks[Math.floor(ranks.length / 2)] : 0;
-    console.log(`next season vs this (relative net strength): slope ${slope.toFixed(2)} (docs 0.85), residual SD ${resid.toFixed(2)} (docs 0.30), ${pairs.length} pairs\n` +
+    console.log(`next season vs this, from results: slope ${slope.toFixed(2)} (docs 0.85), residual SD ${resid.toFixed(2)} (docs 0.30), ${pairs.length} pairs; squad quality alone: slope ${qSlope.toFixed(2)}\n` +
       `promoted clubs: mean ${promMean.toFixed(2)} (docs -0.44), median strength rank ${medianRank} (docs 15th to 18th), n ${promoted.length}`);
     expect(slope).toBeGreaterThanOrEqual(0.73);
     expect(slope).toBeLessThanOrEqual(0.97);

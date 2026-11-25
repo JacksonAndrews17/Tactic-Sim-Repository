@@ -195,7 +195,7 @@ export type { Club };
 
 import {
   academyIntake, aiConverge, aiPromote, aiTargetGap, bandCap, coupQuality, departures, drawBoardOptions, enforceSquadRules, evolveResources, joinClub, neededPositions,
-  promoteProspect, randomArrivals, releasePlayer, signPlayer, xiQuality,
+  promoteProspect, randomArrivals, releasePlayer, signPlayer, summerArrivalCount, xiQuality,
 } from './transfers';
 import { agePairs, applyTacticChange } from './familiarity';
 import { overCap, MAX_SQUAD } from './squadRules';
@@ -366,7 +366,7 @@ export function startSummer(c: Career): void {
       seedPairMinutes(r, club, club.tactics[0].slots.map((s) => s.playerId));
     }
     const gap = aiTargetGap(c, club);
-    const n = Math.max(r.poisson(3.5), (aiDeparted.get(club.id) ?? 0) - 1);
+    const n = summerArrivalCount(r, aiDeparted.get(club.id) ?? 0, club.squad.length);
     const rank = Object.keys(c.board.parByClub).length ? Object.keys(c.board.parByClub).sort((a, b) => c.board.parByClub[b] - c.board.parByClub[a]).indexOf(club.id) + 1 || 17 : 10;
     const needs = neededPositions(c, club, false);
     for (let i = 0; i < n; i++) {

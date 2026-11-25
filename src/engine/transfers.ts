@@ -93,9 +93,11 @@ export function departures(c: Career, club: Club, rng: Rng, o: DepartureOptions)
       }
       // contract expiry: leaves unless renewed (60 to 80% of wanted players are renewed)
       if (p.contractYears <= 0) {
-        const renew = (wanted.has(p.id) ? 0.6 + 0.2 * rng.float() : 0.25) * (p.age >= 31 ? 0.6 : 1);
+        // wanted players are renewed 60 to 80% of the time (docs/04); squad fillers half the time;
+        // renewals run 2 to 5 years (docs/DEVIATIONS.md D16: keeps summer churn near the docs' volumes)
+        const renew = (wanted.has(p.id) ? 0.6 + 0.2 * rng.float() : 0.5) * (p.age >= 31 ? 0.8 : 1);
         if (!rng.chance(renew)) { leaving.push({ p, reason: 'Contract expired', to: rng.pick(OUTSIDE) }); continue; }
-        p.contractYears = 1 + rng.int(4);
+        p.contractYears = 2 + rng.int(4);
       }
     }
     // poaching: a player clearly above the club's band attracts bigger clubs
@@ -187,10 +189,20 @@ function ageAdjust(age: number): number {
   return age < 23 ? (23 - age) * 0.12 : 0;
 }
 
+/**
+ * Summer arrivals: Poisson 3.5 (docs/04), at least the departures minus one so a squad is never
+ * gutted, and never more than the room left under the 25 cap, so random signings never force a
+ * release (docs/DEVIATIONS.md D16).
+ */
+export function summerArrivalCount(rng: Rng, departed: number, squadSize: number): number {
+  const n = Math.max(poisson(rng, 3.5), departed - 1);
+  return Math.max(0, Math.min(n, MAX_SQUAD - squadSize));
+}
+
 export function randomArrivals(c: Career, club: Club, rng: Rng, window: 'summer' | 'january', targeted = false, departed = 0): TransferMove[] {
   const rank = clubRank(c, club);
   // Poisson volumes (docs/04 section 6); in summer a club at least replaces most of who left
-  const n = window === 'summer' ? Math.max(poisson(rng, 3.5), departed - 1) : poisson(rng, 0.6);
+  const n = window === 'summer' ? summerArrivalCount(rng, departed, club.squad.length) : poisson(rng, 0.6);
   // squad quality follows the club's resources through its signings (docs/04 section 5)
   const drift = window === 'summer' ? 0.5 * Math.max(-0.6, Math.min(0.6, aiTargetGap(c, club))) : 0;
   const moves: TransferMove[] = [];
