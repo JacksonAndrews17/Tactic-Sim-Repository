@@ -19,6 +19,8 @@ interface Props {
   readOnly?: boolean;
   /** Move a player on one phase's pitch: 'live' while dragging (live readout), 'drop' on release, 'key' for an arrow-key step. */
   onMove?: (side: Side, slot: number, p: Point, mode: MoveMode) => void;
+  /** Display names of the two shapes (FM-style once players are moved). */
+  names?: { ip: string; oop: string };
 }
 
 const W = 300, H = 400;
@@ -161,8 +163,8 @@ export function Pitch(props: Props) {
   if (props.view === 'both') {
     return (
       <div className="grid cols-2" style={{ gap: 8 }}>
-        <div className="pitch-wrap"><div className="small ink2" style={{ padding: '4px 8px' }}>In possession: {ip.name}</div><PitchSvg {...props} shape={ip} anchor={ipA} side="ip" label="In possession pitch" /></div>
-        <div className="pitch-wrap"><div className="small ink2" style={{ padding: '4px 8px' }}>Out of possession: {oop.name}</div><PitchSvg {...props} shape={oop} anchor={oopA} side="oop" label="Out of possession pitch" /></div>
+        <div className="pitch-wrap"><div className="small ink2" style={{ padding: '4px 8px' }}>In possession: {props.names?.ip ?? ip.name}</div><PitchSvg {...props} shape={ip} anchor={ipA} side="ip" label="In possession pitch" /></div>
+        <div className="pitch-wrap"><div className="small ink2" style={{ padding: '4px 8px' }}>Out of possession: {props.names?.oop ?? oop.name}</div><PitchSvg {...props} shape={oop} anchor={oopA} side="oop" label="Out of possession pitch" /></div>
       </div>
     );
   }

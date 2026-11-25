@@ -68,7 +68,9 @@ test('capture every screen', async ({ page }) => {
   await shot(page, '11-january');
   await page.getByTestId('edit-tactic').click();
   await page.getByTestId('slider-engagement').fill('80');
-  await page.getByTestId('ip-shape').selectOption({ index: 1 });
+  await page.getByTestId('shape-picker-open').click();
+  await page.locator('[data-testid^="shape-ip-"]:not([disabled])').nth(1).click();
+  await page.getByTestId('shape-picker-apply').click();
   await expect(page.getByTestId('change-cost')).toBeVisible({ timeout: 30_000 });
   await shot(page, '12-tactics-january-change-cost');
   await nav(page, 'Season');

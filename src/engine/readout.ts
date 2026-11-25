@@ -100,7 +100,7 @@ export function riskFlags(t: Tactic, xi: ReturnType<typeof xiEntries>, r: PhaseR
   const rd = tacticGeometry(t).restDefence;
   if (rd <= 2 && pr.RD < 0) flags.push({ level: 'warn', text: `Only ${fmtCount(rd)} behind the ball in possession and a thin rest defence: you will be countered.` });
   for (const g of coverageGaps(t)) {
-    flags.push({ level: g.short >= 0.5 ? 'warn' : 'info', text: `${PHASE_LABEL[g.phase]} is thinly covered: your positions leave about ${fmtCount(g.short)} players' worth of that zone empty compared with your preset shape.` });
+    flags.push({ level: g.short >= 0.5 ? 'warn' : 'info', text: `${PHASE_LABEL[g.phase]} is thin: where you have moved players, about ${fmtCount(g.short)} fewer contribute to it.` });
   }
   for (const e of xi) {
     const f = slotFactor(e.player, e.ipPos, e.oopPos);
