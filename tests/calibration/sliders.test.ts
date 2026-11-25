@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { NEUTRAL_TACTIC } from '../../src/engine/archetypes';
 import { seasonPoints, strengthByRank, teamFromStrength, templateLeague } from '../../src/engine/labs';
 import { SLIDER_KEYS } from '../../src/engine/types';
+import { league, LEVERS, leverGap } from '../../scripts/balance-instructions';
 
 /** docs/08 section 5, item 3: for a neutral squad, each slider's high end minus low end within 1.5 points a season. */
 describe('slider balance', () => {
@@ -18,6 +19,17 @@ describe('slider balance', () => {
       const hi = val(0.85);
       const lo = val(0.15);
       lines.push(`${key.padEnd(13)} high ${hi.toFixed(2)} low ${lo.toFixed(2)} diff ${(hi - lo).toFixed(2)}`);
+      expect(Math.abs(hi - lo)).toBeLessThanOrEqual(1.5);
+    }
+    console.log(lines.join('\n'));
+  });
+
+  it('item 3, extended: both ends of every instruction and of restart pressing are worth about the same', () => {
+    const teams = league();
+    const lines: string[] = [];
+    for (const l of LEVERS) {
+      const { hi, lo } = leverGap(l, 1200, teams);
+      lines.push(`${l.name.padEnd(13)} high ${hi.toFixed(2)} low ${lo.toFixed(2)} diff ${(hi - lo).toFixed(2)}`);
       expect(Math.abs(hi - lo)).toBeLessThanOrEqual(1.5);
     }
     console.log(lines.join('\n'));
