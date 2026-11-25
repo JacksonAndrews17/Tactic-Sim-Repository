@@ -35,7 +35,7 @@ export function Summer() {
         <MoveCards career={career} moves={departures} />
       </Card>
       {picking && (
-        <Card title={`Board pick: choose one of ${career.boardOptions.length}`}>
+        <Card section="board-pick" title={`Board pick: choose one of ${career.boardOptions.length}`}>
           {career.board.extraOption && <div className="notice small" style={{ marginBottom: 8 }}>You exceeded expectations, so the board added a sixth option.</div>}
           <div className="grid cols-3" role="radiogroup" aria-label="Board options">
             {career.boardOptions.map((o) => (
@@ -76,6 +76,7 @@ export function Summer() {
           )}
         </Card>
       )}
+      {!picking && <ReleasePanel career={career} />}
       {!picking && (
         <>
           <Card title="Arrivals"><MoveCards career={career} moves={arrivals} /></Card>
@@ -97,7 +98,6 @@ export function Summer() {
               </table>
             </div>
           </Card>
-          <ReleasePanel career={career} />
           {career.pendingRelease === 0 && <div className="notice">Squad is within the 25-man cap ({club.squad.length} registered). Start the next season from the top bar.</div>}
         </>
       )}

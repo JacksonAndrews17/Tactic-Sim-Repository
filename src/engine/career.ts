@@ -194,12 +194,12 @@ export type { Club };
 // ======================================================================= January window
 
 import {
-  academyIntake, aiConverge, aiPromote, aiTargetGap, bandCap, departures, drawBoardOptions, enforceSquadRules, evolveResources, joinClub, neededPositions,
-  promoteProspect, randomArrivals, releasePlayer, signPlayer, xiQuality,
+  academyIntake, aiConverge, aiPromote, aiTargetGap, bandCap, coupQuality, departures, drawBoardOptions, enforceSquadRules, evolveResources, joinClub, neededPositions,
+  promoteProspect, randomArrivals, releasePlayer, signPlayer, summerArrivalCount, xiQuality,
 } from './transfers';
 import { agePairs, applyTacticChange } from './familiarity';
 import { overCap, MAX_SQUAD } from './squadRules';
-import { activeTactic, bestRolesFor, benchOrder, cloneTactic, pickXi, tacticDistance } from './tactics';
+import { activeTactic, bestRolesFor, benchOrder, cloneTactic, pickXi, tacticDistance, validateRoles } from './tactics';
 import { getShape } from './shapes';
 import { isAvailable } from './fitness';
 import { devOverall, type Position } from './players';
@@ -235,6 +235,7 @@ export function repairTactic(club: Club, t: Tactic, pop: Norm['pop']): void {
   const keep = t.bench.filter((id) => ids.has(id) && !used.has(id));
   const fresh = benchOrder(club.squad, xi, ip, oop, pop).filter((id) => !keep.includes(id));
   t.bench = [...keep, ...fresh].slice(0, 10);
+  validateRoles(t, club.squad, pop);
 }
 
 /** The January window happens instantly at the checkpoint: fewer, smaller moves than summer. */
@@ -366,12 +367,13 @@ export function startSummer(c: Career): void {
       seedPairMinutes(r, club, club.tactics[0].slots.map((s) => s.playerId));
     }
     const gap = aiTargetGap(c, club);
-    const n = Math.max(r.poisson(3.5), (aiDeparted.get(club.id) ?? 0) - 1);
+    const n = summerArrivalCount(r, aiDeparted.get(club.id) ?? 0, club.squad.length);
     const rank = Object.keys(c.board.parByClub).length ? Object.keys(c.board.parByClub).sort((a, b) => c.board.parByClub[b] - c.board.parByClub[a]).indexOf(club.id) + 1 || 17 : 10;
     const needs = neededPositions(c, club, false);
     for (let i = 0; i < n; i++) {
-      const q = Math.min(bandCap(rank), r.normal(-0.3 + 0.5 * Math.max(-0.6, Math.min(0.6, gap)), 0.6));
-      signPlayer(c, club, r, { position: r.chance(0.65) ? needs[i % needs.length] : r.pick(['CB', 'CM', 'ST', 'WL', 'WR', 'FBL', 'FBR', 'DM', 'AM'] as Position[]), quality: q, reason: 'Summer signing' });
+      const coup = r.chance(0.03);
+      const q = coup ? coupQuality(rank, r) : Math.min(bandCap(rank), r.normal(-0.3 + 0.5 * Math.max(-0.6, Math.min(0.6, gap)), 0.6));
+      signPlayer(c, club, r, { position: r.chance(0.65) ? needs[i % needs.length] : r.pick(['CB', 'CM', 'ST', 'WL', 'WR', 'FBL', 'FBR', 'DM', 'AM'] as Position[]), quality: q, reason: coup ? 'Coup signing' : 'Summer signing' });
     }
     academyIntake(c, club, r);
     aiPromote(club);

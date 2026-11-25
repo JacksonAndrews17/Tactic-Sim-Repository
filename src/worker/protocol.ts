@@ -3,7 +3,6 @@ import type { BoardPickChoice } from '../engine/career';
 import type { Career, OpponentBand, Tactic, Tier } from '../engine/model';
 import type { PlayingTimeRole } from '../engine/players';
 import type { Readout } from '../engine/readout';
-import type { Sliders } from '../engine/types';
 
 export type Op =
   | { type: 'new'; seed: string; tier: Tier | 'random' }
@@ -25,8 +24,8 @@ export type Op =
 
 export interface ReadoutResult {
   readout: Readout;
-  leagueSliders: Sliders;
-  tradeoffs: Record<keyof Sliders, string>;
+  leagueSliders: Record<string, number>;
+  tradeoffs: Record<string, string>;
 }
 
 export type OpResult = Career | ReadoutResult;

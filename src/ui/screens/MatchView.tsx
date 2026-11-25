@@ -9,6 +9,8 @@ import { clubName, f2 } from '../format';
 
 const TYPE_LABEL: Record<string, string> = { open: 'Open play', transition: 'Counter-attack', setpiece: 'Set piece', secondball: 'Second ball after a regain' };
 
+const SUB_REASON: Record<string, string> = { tired: 'tired', injury: 'injury', tactical: 'tactical', protect: 'Protecting the lead', push: 'Chasing the game' };
+
 export function MatchView() {
   const { career } = useGame();
   const { arg, go } = useUi();
@@ -152,6 +154,12 @@ function Transitions({ r, names }: { r: MatchResult; names: string[] }) {
     ['Set-piece xG', f2(s[0].setPieceXg), f2(s[1].setPieceXg)],
     ['Possession (estimate)', `${Math.round(s[0].possession * 100)}%`, `${Math.round(s[1].possession * 100)}%`],
     ['xG conceded after 70 minutes', f2(s[0].lateXgAgainst), f2(s[1].lateXgAgainst)],
+    ['High turnovers from restarts', String(s[0].highTurnoversFromRestarts ?? 0), String(s[1].highTurnoversFromRestarts ?? 0)],
+    ['Fouls (estimate)', String(Math.round(s[0].fouls ?? 0)), String(Math.round(s[1].fouls ?? 0))],
+    ['Set pieces conceded', String(s[0].setPiecesConceded ?? 0), String(s[1].setPiecesConceded ?? 0)],
+    ['Crosses faced (estimate)', String(Math.round(s[0].crossesFaced ?? 0)), String(Math.round(s[1].crossesFaced ?? 0))],
+    ['Offside catches (estimate)', String(Math.round(s[0].offsideCatches ?? 0)), String(Math.round(s[1].offsideCatches ?? 0))],
+    ['Offside trap beaten', String(s[0].trapBeaten ?? 0), String(s[1].trapBeaten ?? 0)],
   ];
   return (
     <Card title="Transitions and set pieces">
@@ -194,7 +202,7 @@ function LineupCard({ career, r, lineup, name }: { career: Career; r: MatchResul
         </svg>
       </div>
       <div className="small" style={{ marginTop: 6 }}>
-        Substitutions: {r.subs.filter((s) => s.clubId === lineup.clubId).map((s) => `${s.minute}' ${nameOf(r, s.on)} for ${nameOf(r, s.off)} (${s.reason})`).join('; ') || 'none'}
+        Substitutions: {r.subs.filter((s) => s.clubId === lineup.clubId).map((s) => `${s.minute}' ${nameOf(r, s.on)} for ${nameOf(r, s.off)} (${SUB_REASON[s.reason]})`).join('; ') || 'none'}
       </div>
       <div className="small muted">Bench: {lineup.bench.map((id) => nameOf(r, id)).filter(Boolean).join(', ')}</div>
       <div className="tiny muted">Chips: match rating · minutes (or minute substituted) · condition at kick-off.</div>

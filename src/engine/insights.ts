@@ -49,6 +49,13 @@ export function seasonInsights(c: Career, half?: 1 | 2): Insight[] {
   const sp = m('setPieceXg'), spL = L('setPieceXg');
   if (sp > spL * 1.2) out.push({ id: 'setpieces', stat: 'setPieceXg', tone: 'good', text: `Set pieces were a weapon: ${f2(sp)} xG a match against a league average of ${f2(spL)}.` });
   if (sp < spL * 0.8) out.push({ id: 'setpieces', stat: 'setPieceXg', tone: 'bad', text: `Set pieces gave you only ${f2(sp)} xG a match (league ${f2(spL)}). A different corner routine might suit your targets.` });
+  const spc = m('setPiecesConceded'), spcL = L('setPiecesConceded');
+  if (spcL > 0 && spc > spcL * 1.15) out.push({ id: 'fouls', stat: 'setPiecesConceded', tone: 'bad', text: `You conceded ${f1(spc)} set pieces a match (league ${f1(spcL)}) and committed about ${f1(m('fouls'))} fouls. Aggressive tackling has a price.` });
+  const beaten = m('trapBeaten');
+  if (beaten >= 0.25) out.push({ id: 'offside', stat: 'trapBeaten', tone: 'bad', text: `Your offside trap was beaten ${f2(beaten)} times a match, each one a one-on-one. It caught about ${f1(m('offsideCatches'))} offsides a match.` });
+  const crosses = m('crossesFaced'), crossesL = L('crossesFaced');
+  if (crossesL > 0 && crosses < crossesL * 0.85) out.push({ id: 'crosses', stat: 'crossesFaced', tone: 'good', text: `You allowed ${f1(crosses)} crosses a match against a league average of ${f1(crossesL)}.` });
+  if (crossesL > 0 && crosses > crossesL * 1.15) out.push({ id: 'crosses', stat: 'crossesFaced', tone: 'neutral', text: `You allowed ${f1(crosses)} crosses a match (league ${f1(crossesL)}): your wide players held their position.` });
   const late = m('lateXgAgainst'), lateL = L('lateXgAgainst');
   if (late > lateL * 1.15) out.push({ id: 'late', stat: 'lateXgAgainst', tone: 'bad', text: `You conceded ${f2(late)} xG a match after 70 minutes (league ${f2(lateL)}). Late fatigue or your in-game situations cost you.` });
   const fat = m('lateFatigue'), fatL = L('lateFatigue');
@@ -76,6 +83,9 @@ export function matchInsights(r: MatchResult, humanId: string): string[] {
   if (me.transitionXgConceded > 0.4 * Math.max(0.1, them.xg)) lines.push(`${Math.round((me.transitionXgConceded / Math.max(0.01, them.xg)) * 100)}% of their xG came from counters after you lost the ball.`);
   if (me.setPieceXg > 0.4) lines.push(`Set pieces produced ${me.setPieceXg.toFixed(2)} xG for you.`);
   if (me.highTurnoversWon >= 8) lines.push(`You won the ball high ${me.highTurnoversWon} times.`);
+  if ((me.highTurnoversFromRestarts ?? 0) >= 2) lines.push(`Your restart press won the ball high ${me.highTurnoversFromRestarts} times from their goal kicks and deep restarts.`);
+  if ((me.trapBeaten ?? 0) >= 1) lines.push(`Your offside trap was beaten ${me.trapBeaten} time${me.trapBeaten > 1 ? 's' : ''}, each one a clear run on goal.`);
+  if ((me.setPiecesConceded ?? 0) >= (them.setPiecesConceded ?? 0) + 4) lines.push(`You gave away ${me.setPiecesConceded} set pieces to their ${them.setPiecesConceded}.`);
   if (me.protectMinutes > 0) lines.push(`You protected a lead for ${me.protectMinutes} minutes and conceded ${me.lateXgAgainst.toFixed(2)} xG after 70 minutes.`);
   if (me.pushMinutes > 0 && r.goals[i] <= r.goals[1 - i]) lines.push(`You chased the game for ${me.pushMinutes} minutes.`);
   const xpDiff = r.xg[i] - r.xg[1 - i];

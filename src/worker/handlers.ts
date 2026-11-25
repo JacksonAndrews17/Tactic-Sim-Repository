@@ -10,10 +10,11 @@ import { familiarityCap, preseasonDrill } from '../engine/familiarity';
 import type { Norm } from '../engine/league';
 import type { Career, Tactic } from '../engine/model';
 import { roleChanged } from '../engine/morale';
-import { buildReadout, leagueAverageSliders, sliderTradeoff } from '../engine/readout';
+import { buildReadout, instructionTradeoff, leagueAverageSliders, sliderTradeoff } from '../engine/readout';
+import { INSTRUCTION_KEYS } from '../engine/instructions';
 import { humanClub } from '../engine/season';
-import { cloneTactic, newTacticId, tacticDistance } from '../engine/tactics';
-import { SLIDER_KEYS, type Sliders } from '../engine/types';
+import { cloneTactic, newTacticId, normaliseTactic, tacticDistance, validateRoles } from '../engine/tactics';
+import { SLIDER_KEYS } from '../engine/types';
 import type { Op, OpResult, ReadoutResult } from './protocol';
 
 export class EngineHost {
@@ -32,6 +33,8 @@ export class EngineHost {
         return this.career;
       case 'load':
         if (op.career.version !== SAVE_VERSION) throw new Error(`Save version ${op.career.version} is not supported (expected ${SAVE_VERSION})`);
+        // saves from before the instructions: default the missing fields
+        for (const club of op.career.clubs) for (const t of club.tactics) { normaliseTactic(t); validateRoles(t, club.squad, op.career.normalisation.pop); }
         this.career = op.career;
         return this.career;
       case 'toJanuary': {
@@ -137,7 +140,10 @@ export class EngineHost {
         const res: ReadoutResult = {
           readout: buildReadout(club, op.tactic as Tactic, c.normalisation as Norm, saved),
           leagueSliders: leagueAverageSliders(c.clubs),
-          tradeoffs: Object.fromEntries(SLIDER_KEYS.map((k) => [k, sliderTradeoff(k, op.tactic.sliders[k], club)])) as Record<keyof Sliders, string>,
+          tradeoffs: {
+            ...Object.fromEntries(SLIDER_KEYS.map((k) => [k, sliderTradeoff(k, op.tactic.sliders[k], club)])),
+            ...Object.fromEntries([...INSTRUCTION_KEYS, 'restart' as const].map((k) => [k, instructionTradeoff(k, normaliseTactic(cloneTactic(op.tactic as Tactic)))])),
+          },
         };
         return res;
       }

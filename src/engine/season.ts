@@ -12,14 +12,15 @@ import { simulateMatch } from './match';
 import type { Career, Club, CompactResult, Lineup, MatchResult, PhaseSeasonStats, SubEvent, TableRow, Tactic } from './model';
 import { afterMatch, shareCheck } from './morale';
 import { attribute } from './playerEvents';
-import { devOverall, emptySeasonStats, type Player } from './players';
+import { devOverall, emptySeasonStats, POSITION_GROUP, type Player } from './players';
 import { formNoise, phaseRatings, roleStars, type XiEntry } from './ratings';
 import { Rng } from './rng';
 import { selectTeam, minutesPlayed, type MatchSelection, type PlannedSub } from './selection';
 import { tacticalLoad, sliderArray } from './situational';
 import { getShape } from './shapes';
 import { activeTactic, toEngineTactic } from './tactics';
-import type { EngineTeam, TeamMatchStats } from './types';
+import type { EngineTeam, SituationalSubs, TeamMatchStats } from './types';
+import { COEFS, instructionFit } from './instructions';
 
 export function normOf(c: Career): Norm {
   return c.normalisation as Norm;
@@ -50,6 +51,44 @@ export function xPointsFromXg(a: number, b: number): [number, number] {
     if (i > j) win += q; else if (i === j) draw += q; else loss += q;
   }
   return [3 * win + draw, 3 * loss + draw];
+}
+
+const isDefensive = (p: Player) => POSITION_GROUP[p.primary] === 'DEF' || p.primary === 'DM';
+const isAttacking = (p: Player) => POSITION_GROUP[p.primary] === 'FWD' || p.primary === 'AM';
+const ATTACK_SLOTS = [10, 9, 7, 8, 6];
+const DEFENCE_SLOTS = [5, 2, 3, 1, 4];
+
+/**
+ * Situational substitutions (docs/05 section 3, step 7): the rating shift a protecting side gets
+ * from bringing on a defender for an attacker, and a chasing side from the reverse. Only possible
+ * when the bench has the right kind of player; never more changes than were planned.
+ */
+export function situationalSubsFor(sel: MatchSelection): SituationalSubs {
+  const plannedOn = new Set(sel.subs.map((s) => s.on.id));
+  const free = sel.bench.filter((p) => !plannedOn.has(p.id) && p.primary !== 'GK');
+  return {
+    protect: free.some(isDefensive) ? COEFS.sub_shift : 0,
+    push: free.some(isAttacking) ? COEFS.sub_shift : 0,
+    max: sel.subs.length,
+  };
+}
+
+/** Turn the engine's situational changes into actual substitutions, replacing that window's planned change. */
+export function applySituationalSubs(sel: MatchSelection, events: { minute: number; kind: 'protect' | 'push' }[]): void {
+  for (const ev of events) {
+    const w0 = ev.minute - 1;
+    const i = sel.subs.findIndex((s) => s.minute >= w0 && s.minute < w0 + 10 && s.reason !== 'protect' && s.reason !== 'push');
+    if (i < 0) continue;
+    const taken = new Set(sel.subs.filter((_, k) => k !== i).map((s) => s.slot));
+    const usedOn = new Set(sel.subs.filter((_, k) => k !== i).map((s) => s.on.id));
+    const slots = ev.kind === 'protect' ? ATTACK_SLOTS : DEFENCE_SLOTS;
+    const slot = slots.find((sl) => !taken.has(sl));
+    const want = ev.kind === 'protect' ? isDefensive : isAttacking;
+    const on = sel.bench.find((p) => !usedOn.has(p.id) && p.primary !== 'GK' && want(p));
+    if (slot === undefined || !on) continue;
+    sel.subs[i] = { minute: sel.subs[i].minute, slot, off: sel.xi[slot], on, reason: ev.kind };
+  }
+  sel.subs.sort((a, b) => a.minute - b.minute);
 }
 
 /** Bench gap for the planned substitutions (rating units per substitute). */
@@ -98,8 +137,9 @@ function buildEngineTeam(c: Career, club: Club, sel: MatchSelection, rng: Rng): 
   const chem = club.human ? teamChemistry(club, sel.xi, boostOf(c, club)) : club.aiChemistry;
   const gap = plannedBenchGap(sel.entries, sel.subs, t, norm);
   const tactic = toEngineTactic(t);
+  const situSubs = situationalSubsFor(sel);
   return {
-    team: { ratings, tactic, chemistry: chem, familiarity: fam, benchGap: gap },
+    team: { ratings, tactic, chemistry: chem, familiarity: fam, benchGap: gap, fit: instructionFit(sel.entries), situSubs },
     lineup: {
       clubId: club.id,
       starters: sel.entries.map((e, slot) => ({ slot, playerId: e.player.id, pos: e.oopPos, ipRole: e.ipRole, oopRole: e.oopRole, condition: Math.round(e.player.condition) })),
@@ -117,6 +157,7 @@ function buildEngineTeam(c: Career, club: Club, sel: MatchSelection, rng: Rng): 
 const STAT_KEYS: (keyof TeamMatchStats)[] = [
   'sequences', 'pastBuildUp', 'pastProgression', 'shots', 'bigChances', 'xg', 'goals', 'highTurnoversWon', 'highTurnoversConceded',
   'transitionShots', 'transitionXg', 'transitionShotsConceded', 'transitionXgConceded', 'setPieceXg', 'openPlayXg', 'counterpressRegains', 'lateFatigue', 'possession', 'lateXgAgainst',
+  'fouls', 'yellows', 'setPiecesConceded', 'offsideCatches', 'trapBeaten', 'crossesFaced', 'highTurnoversFromRestarts',
 ];
 
 function accumulateStats(c: Career, clubId: string, half: 1 | 2, st: TeamMatchStats, against: TeamMatchStats): void {
@@ -181,6 +222,7 @@ export function playFixture(c: Career, round: number, home: Club, away: Club, re
   }) as [MatchSelection, MatchSelection];
   const built = [buildEngineTeam(c, home, sels[0], srng), buildEngineTeam(c, away, sels[1], srng)];
   const sim = simulateMatch(built[0].team, built[1].team, mrng, undefined, { detail: true, detailRng: drng });
+  for (const ti of [0, 1] as const) applySituationalSubs(sels[ti], sim.situationalSubs.filter((e) => e.team === ti));
   const att = attribute(sim, sels, [home.id, away.id], norm.pop, drng);
   const xp = xPointsFromXg(sim.xg[0], sim.xg[1]);
   const id = `S${c.season}R${round}${home.id}${away.id}`;

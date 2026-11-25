@@ -34,12 +34,28 @@ export function bandCap(rank: number): number {
   return rank <= 2 ? 0.8 : rank <= 6 ? 0.6 : rank <= 14 ? 0.5 : 0.45;
 }
 
+/** The next market band up (a coup comes from here, never two bands up). */
+export function bandAbove(rank: number): number {
+  return rank <= 6 ? bandCap(1) : rank <= 14 ? bandCap(3) : bandCap(7);
+}
+
+/** A coup signing (about 3% of summer signings): from one band above the club's band, never two. */
+export function coupQuality(rank: number, rng: Rng): number {
+  const lo = bandCap(rank), hi = Math.max(lo, bandAbove(rank));
+  return lo + rng.range(0, hi - lo);
+}
+
 function poisson(rng: Rng, mean: number): number {
   return rng.poisson(mean);
 }
 
+/** Optional observer for every club's moves (measurement tests only; no effect on the game). */
+export const transferObserver: { onMove: ((move: TransferMove, club: Club) => void) | null } = { onMove: null };
+
 function moveOf(c: Career, kind: TransferMove['kind'], p: Player, club: Club, other: string, reason: string, xiQ: number): TransferMove {
-  return { kind, playerId: p.id, name: p.name, clubId: club.id, otherClub: other, reason, position: p.primary, age: Math.floor(p.age), quality: qualityOf(c, p) - xiQ, overall: overall(p) };
+  const m: TransferMove = { kind, playerId: p.id, name: p.name, clubId: club.id, otherClub: other, reason, position: p.primary, age: Math.floor(p.age), quality: qualityOf(c, p) - xiQ, overall: overall(p) };
+  transferObserver.onMove?.(m, club);
+  return m;
 }
 
 function clubRank(c: Career, club: Club): number {
@@ -77,9 +93,11 @@ export function departures(c: Career, club: Club, rng: Rng, o: DepartureOptions)
       }
       // contract expiry: leaves unless renewed (60 to 80% of wanted players are renewed)
       if (p.contractYears <= 0) {
-        const renew = (wanted.has(p.id) ? 0.6 + 0.2 * rng.float() : 0.25) * (p.age >= 31 ? 0.6 : 1);
+        // wanted players are renewed 60 to 80% of the time (docs/04); squad fillers half the time;
+        // renewals run 2 to 5 years (docs/DEVIATIONS.md D16: keeps summer churn near the docs' volumes)
+        const renew = (wanted.has(p.id) ? 0.6 + 0.2 * rng.float() : 0.5) * (p.age >= 31 ? 0.8 : 1);
         if (!rng.chance(renew)) { leaving.push({ p, reason: 'Contract expired', to: rng.pick(OUTSIDE) }); continue; }
-        p.contractYears = 1 + rng.int(4);
+        p.contractYears = 2 + rng.int(4);
       }
     }
     // poaching: a player clearly above the club's band attracts bigger clubs
@@ -96,6 +114,14 @@ export function departures(c: Career, club: Club, rng: Rng, o: DepartureOptions)
   if (o.window === 'january') {
     const n = poisson(rng, 0.5);
     list = rng.shuffle([...leaving]).slice(0, n);
+    // docs/04: January departures are Poisson 0.5 per club, so top up with sales of squad players
+    // outside the favourite XI when too few were leaving anyway
+    const xiIds = new Set(t.slots.map((s) => s.playerId));
+    const pool = rng.shuffle(club.squad.filter((p) => !xiIds.has(p.id) && !p.tags.includes('LOAN') && p.id !== o.keepStarId && !list.some((x) => x.p.id === p.id)));
+    while (list.length < n && pool.length) {
+      const p = pool.pop()!;
+      list.push({ p, reason: 'Sold', to: rng.chance(0.5) && bigger.length ? rng.pick(c.clubs.filter((x) => x.id !== club.id)).id : rng.pick(OUTSIDE) });
+    }
   }
   const ids = new Set(list.map((x) => x.p.id));
   // never leave fewer than two goalkeepers
@@ -163,10 +189,20 @@ function ageAdjust(age: number): number {
   return age < 23 ? (23 - age) * 0.12 : 0;
 }
 
+/**
+ * Summer arrivals: Poisson 3.5 (docs/04), at least the departures minus one so a squad is never
+ * gutted, and never more than the room left under the 25 cap, so random signings never force a
+ * release (docs/DEVIATIONS.md D16).
+ */
+export function summerArrivalCount(rng: Rng, departed: number, squadSize: number): number {
+  const n = Math.max(poisson(rng, 3.5), departed - 1);
+  return Math.max(0, Math.min(n, MAX_SQUAD - squadSize));
+}
+
 export function randomArrivals(c: Career, club: Club, rng: Rng, window: 'summer' | 'january', targeted = false, departed = 0): TransferMove[] {
   const rank = clubRank(c, club);
   // Poisson volumes (docs/04 section 6); in summer a club at least replaces most of who left
-  const n = window === 'summer' ? Math.max(poisson(rng, 3.5), departed - 1) : poisson(rng, 0.6);
+  const n = window === 'summer' ? summerArrivalCount(rng, departed, club.squad.length) : poisson(rng, 0.6);
   // squad quality follows the club's resources through its signings (docs/04 section 5)
   const drift = window === 'summer' ? 0.5 * Math.max(-0.6, Math.min(0.6, aiTargetGap(c, club))) : 0;
   const moves: TransferMove[] = [];
@@ -177,7 +213,7 @@ export function randomArrivals(c: Career, club: Club, rng: Rng, window: 'summer'
     let reason = window === 'summer' ? 'Summer signing' : 'January signing';
     if (window === 'summer') {
       const coup = rng.chance(0.03);
-      q = coup ? bandCap(Math.max(1, rank - 4)) + rng.range(0, 0.3) : Math.min(bandCap(rank), rng.normal(-0.3 + drift, 0.6));
+      q = coup ? coupQuality(rank, rng) : Math.min(bandCap(rank), rng.normal(-0.3 + drift, 0.6));
       if (coup) reason = 'Coup signing';
     } else {
       q = Math.min(bandCap(rank) - 0.2, rng.normal(-0.5, 0.5));

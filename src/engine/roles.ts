@@ -5,6 +5,7 @@
  * phase-relevant, so no role is a free upgrade: it only changes who counts, and for what.
  */
 import type { AttrKey, Position } from './players';
+import type { Shape } from './shapes';
 import type { PhaseKey } from './types';
 
 export type AttrWeights = Partial<Record<AttrKey, number>>;
@@ -19,6 +20,10 @@ export interface RoleDef {
   positions: Position[];
   phases: Partial<Record<PhaseKey, RolePhase>>;
   blurb: string;
+  /** Only in these canonical slots (for example the two full-back lanes). */
+  slots?: number[];
+  /** Only in shapes that have a second striker, or for the outside centre-backs of a back three. */
+  needs?: 'two-strikers' | 'back-three-outside';
 }
 
 /** Generic phase composites, used when a role does not define its own weights for a phase. */
@@ -52,9 +57,9 @@ export const IP_ROLES: RoleDef[] = [
     phases: { BU: ph(0.7, { passing: 0.4, composure: 0.3, decisions: 0.3 }), RD: ph(1.0, { strength: 0.25, positioning: 0.25, anticipation: 0.25, concentration: 0.25 }) } },
   { id: 'cover-ip', name: 'Covering CB', side: 'ip', positions: ['CB'], blurb: 'Stays deep to cover the counter',
     phases: { BU: ph(0.8, { passing: 0.4, composure: 0.3, decisions: 0.3 }), RD: ph(1.3, { pace: 0.35, positioning: 0.25, anticipation: 0.25, acceleration: 0.15 }) } },
-  { id: 'ocb', name: 'Overlapping CB', side: 'ip', positions: ['CB'], blurb: 'Back-three outside CB who carries forward',
+  { id: 'ocb', name: 'Overlapping CB', side: 'ip', positions: ['CB'], needs: 'back-three-outside', blurb: 'Back-three outside CB who carries forward',
     phases: { BU: ph(0.9, {}), PG: ph(0.9, { dribbling: 0.3, passing: 0.3, firstTouch: 0.2, decisions: 0.2 }), RD: ph(0.6, {}) } },
-  { id: 'ifb', name: 'Inverted full-back', side: 'ip', positions: ['FBL', 'FBR', 'WBL', 'WBR', 'DM'], blurb: 'Steps into midfield in possession',
+  { id: 'ifb', name: 'Inverted full-back', side: 'ip', positions: ['FBL', 'FBR', 'WBL', 'WBR', 'DM'], slots: [1, 4], blurb: 'Steps into midfield in possession',
     phases: { BU: ph(1.1, { passing: 0.35, firstTouch: 0.25, decisions: 0.2, composure: 0.2 }), PG: ph(0.7, {}), RD: ph(0.9, { positioning: 0.35, pace: 0.3, anticipation: 0.2, concentration: 0.15 }) } },
   { id: 'ofb', name: 'Overlapping full-back', side: 'ip', positions: ['FBL', 'FBR', 'WBL', 'WBR'], blurb: 'Overlaps the winger and crosses',
     phases: { BU: ph(0.6, {}), CR: ph(0.8, { crossing: 0.4, offTheBall: 0.2, dribbling: 0.2, decisions: 0.2 }), TR: ph(0.6, { pace: 0.35, stamina: 0.25, acceleration: 0.2, offTheBall: 0.2 }) } },
@@ -70,21 +75,23 @@ export const IP_ROLES: RoleDef[] = [
     phases: { PG: ph(1.0, { passing: 0.25, dribbling: 0.2, stamina: 0.25, decisions: 0.3 }), CR: ph(0.5, { offTheBall: 0.4, passing: 0.3, vision: 0.3 }), FN: ph(0.4, { finishing: 0.4, longShots: 0.35, composure: 0.25 }), TR: ph(0.5, { stamina: 0.4, pace: 0.3, offTheBall: 0.3 }) } },
   { id: 'ap', name: 'Advanced playmaker', side: 'ip', positions: ['AM', 'CM'], blurb: 'Finds the final pass between the lines',
     phases: { PG: ph(0.9, { vision: 0.3, passing: 0.3, firstTouch: 0.2, decisions: 0.2 }), CR: ph(1.3, { vision: 0.3, passing: 0.25, decisions: 0.2, dribbling: 0.15, firstTouch: 0.1 }) } },
-  { id: 'ss', name: 'Shadow striker', side: 'ip', positions: ['AM', 'ST'], blurb: 'Runs beyond the striker',
+  { id: 'ss', name: 'Shadow striker', side: 'ip', positions: ['AM'], blurb: 'Plays off the striker and arrives in the box',
     phases: { CR: ph(0.9, { offTheBall: 0.4, anticipation: 0.3, dribbling: 0.3 }), FN: ph(0.9, { finishing: 0.45, composure: 0.3, offTheBall: 0.25 }) } },
+  { id: 'second-st', name: 'Second striker', side: 'ip', positions: ['ST'], needs: 'two-strikers', blurb: 'Plays around the other striker, links and arrives late',
+    phases: { CR: ph(1.0, { offTheBall: 0.3, firstTouch: 0.25, vision: 0.2, dribbling: 0.25 }), FN: ph(0.9, { finishing: 0.45, composure: 0.3, offTheBall: 0.25 }) } },
   { id: 'winger', name: 'Winger', side: 'ip', positions: ['WL', 'WR'], blurb: 'Hugs the line, beats his man and crosses',
     phases: { CR: ph(1.1, { crossing: 0.35, dribbling: 0.3, acceleration: 0.15, decisions: 0.2 }), TR: ph(1.0, { pace: 0.35, acceleration: 0.3, dribbling: 0.2, offTheBall: 0.15 }) } },
-  { id: 'if', name: 'Inside forward', side: 'ip', positions: ['WL', 'WR', 'AM'], blurb: 'Cuts inside to shoot',
+  { id: 'if', name: 'Inside forward', side: 'ip', positions: ['WL', 'WR'], blurb: 'Cuts inside to shoot',
     phases: { CR: ph(0.9, { dribbling: 0.35, offTheBall: 0.3, acceleration: 0.2, decisions: 0.15 }), FN: ph(0.9, { finishing: 0.45, longShots: 0.2, composure: 0.2, offTheBall: 0.15 }), TR: ph(0.7, {}) } },
-  { id: 'wp', name: 'Wide playmaker', side: 'ip', positions: ['WL', 'WR', 'AM'], blurb: 'Drifts inside to create',
+  { id: 'wp', name: 'Wide playmaker', side: 'ip', positions: ['WL', 'WR'], blurb: 'Drifts inside to create',
     phases: { PG: ph(0.9, { passing: 0.3, vision: 0.3, firstTouch: 0.2, dribbling: 0.2 }), CR: ph(1.0, { vision: 0.3, passing: 0.3, dribbling: 0.2, decisions: 0.2 }) } },
   { id: 'tf', name: 'Target forward', side: 'ip', positions: ['ST'], blurb: 'Holds it up and attacks crosses',
     phases: { CR: ph(0.8, { heading: 0.3, strength: 0.3, jumping: 0.2, firstTouch: 0.2 }), FN: ph(1.0, { heading: 0.35, finishing: 0.35, strength: 0.15, composure: 0.15 }), SP: ph(1.0, {}) } },
   { id: 'poacher', name: 'Poacher', side: 'ip', positions: ['ST'], blurb: 'Lives on the last defender, finishes chances',
     phases: { FN: ph(1.4, { finishing: 0.4, composure: 0.2, offTheBall: 0.25, anticipation: 0.15 }), CR: ph(0.4, {}) } },
-  { id: 'cf-channel', name: 'Channel forward', side: 'ip', positions: ['ST', 'WL', 'WR'], blurb: 'Runs into the channels behind full-backs',
+  { id: 'cf-channel', name: 'Channel forward', side: 'ip', positions: ['ST'], blurb: 'Runs into the channels behind full-backs',
     phases: { TR: ph(1.2, { pace: 0.35, acceleration: 0.25, offTheBall: 0.25, stamina: 0.15 }), FN: ph(0.8, {}), CR: ph(0.6, {}) } },
-  { id: 'f9', name: 'False nine', side: 'ip', positions: ['ST', 'AM'], blurb: 'Drops deep to link play',
+  { id: 'f9', name: 'False nine', side: 'ip', positions: ['ST'], blurb: 'Drops deep to link play',
     phases: { PG: ph(0.9, { firstTouch: 0.3, passing: 0.3, vision: 0.2, decisions: 0.2 }), CR: ph(1.1, { vision: 0.3, dribbling: 0.25, passing: 0.25, offTheBall: 0.2 }), FN: ph(0.6, {}) } },
   { id: 'pf', name: 'Pressing forward', side: 'ip', positions: ['ST'], blurb: 'Works the channels, scores scraps',
     phases: { FN: ph(0.9, { finishing: 0.4, composure: 0.2, anticipation: 0.2, offTheBall: 0.2 }), TR: ph(0.8, { workRate: 0.3, pace: 0.3, acceleration: 0.2, stamina: 0.2 }) } },
@@ -103,9 +110,11 @@ export const OOP_ROLES: RoleDef[] = [
     phases: { MB: ph(1.3, { positioning: 0.3, anticipation: 0.25, tackling: 0.25, concentration: 0.2 }), BX: ph(0.4, { positioning: 0.4, tackling: 0.3, concentration: 0.3 }) } },
   { id: 'covering-mid', name: 'Covering midfielder', side: 'oop', positions: ['DM', 'CM'], blurb: 'Drops to cover the back line',
     phases: { MB: ph(0.9, { positioning: 0.35, teamwork: 0.35, concentration: 0.3 }), RD: ph(0.6, { pace: 0.35, positioning: 0.35, anticipation: 0.3 }) } },
-  { id: 'tracking-wide', name: 'Tracking wide player', side: 'oop', positions: ['WL', 'WR', 'CM', 'WBL', 'WBR'], blurb: 'Tracks the opposing full-back',
+  { id: 'tracking-wide', name: 'Tracking wide player', side: 'oop', positions: ['WL', 'WR', 'WBL', 'WBR'], blurb: 'Tracks the opposing full-back',
     phases: { MB: ph(0.8, { workRate: 0.3, stamina: 0.25, tackling: 0.2, positioning: 0.25 }), PR: ph(0.5, {}) } },
-  { id: 'wide-outlet', name: 'Wide outlet (stays high)', side: 'oop', positions: ['WL', 'WR', 'ST'], blurb: 'Stays up as a counter option',
+  { id: 'wide-outlet', name: 'Wide outlet (stays high)', side: 'oop', positions: ['WL', 'WR'], blurb: 'Stays up as a counter option',
+    phases: { PR: ph(0.6, {}), MB: ph(0.2, {}), TR: ph(0.5, { pace: 0.4, acceleration: 0.3, offTheBall: 0.3 }) } },
+  { id: 'stays-high', name: 'Stays high (counter outlet)', side: 'oop', positions: ['ST'], blurb: 'Stays up as the first pass on the counter',
     phases: { PR: ph(0.6, {}), MB: ph(0.2, {}), TR: ph(0.5, { pace: 0.4, acceleration: 0.3, offTheBall: 0.3 }) } },
   { id: 'stopper', name: 'Stopper (steps out)', side: 'oop', positions: ['CB'], blurb: 'Steps out to win it in front',
     phases: { BX: ph(1.1, { tackling: 0.3, aggression: 0.2, strength: 0.25, heading: 0.25 }), MB: ph(0.4, { tackling: 0.4, aggression: 0.3, anticipation: 0.3 }) } },
@@ -133,6 +142,27 @@ export function rolesForPosition(pos: Position, side: 'ip' | 'oop'): RoleDef[] {
   const list = side === 'ip' ? IP_ROLES : OOP_ROLES;
   const exact = list.filter((r) => r.positions.includes(pos));
   return exact.length ? exact : list.filter((r) => (pos === 'GK') === r.positions.includes('GK'));
+}
+
+/**
+ * Roles available in one slot of a shape pair: the position's roles, minus those whose slot or
+ * shape conditions fail (an inverted full-back only in a full-back lane, a second striker only with
+ * two strikers, an overlapping centre-back only on the outside of a back three).
+ */
+export function rolesForSlot(ip: Shape, oop: Shape, slot: number, side: 'ip' | 'oop'): RoleDef[] {
+  const shape = side === 'ip' ? ip : oop;
+  const pos = shape.slots[slot].pos;
+  const ok = (r: RoleDef) => {
+    if (r.slots && !r.slots.includes(slot)) return false;
+    if (r.needs === 'two-strikers') return shape.slots.filter((x) => x.pos === 'ST').length >= 2;
+    if (r.needs === 'back-three-outside') {
+      const cbs = shape.slots.map((x, i) => ({ x: x.x, i, pos: x.pos })).filter((x) => x.pos === 'CB').sort((a, b) => a.x - b.x);
+      return cbs.length >= 3 && (cbs[0].i === slot || cbs[cbs.length - 1].i === slot);
+    }
+    return true;
+  };
+  const list = rolesForPosition(pos, side).filter(ok);
+  return list.length ? list : rolesForPosition(pos, side).filter((r) => !r.slots && !r.needs);
 }
 
 /**

@@ -263,9 +263,15 @@ export function overall(p: Player): number {
   return Math.round(Math.min(100, Math.max(1, best * 5)));
 }
 
+/**
+ * Best role for a player at a position, ignoring roles that depend on the shape (second striker,
+ * overlapping centre-back) and slot-limited roles away from their home positions (an inverted
+ * full-back counts for a full-back, not for a midfielder). Used for suitability and picking the XI.
+ */
 export function bestRole(p: Player, pos: Position, side: 'ip' | 'oop', pop: PopStats): { id: string; stars: number; z: number } {
-  let best = { id: rolesForPosition(pos, side)[0].id, stars: 1, z: -9 };
-  for (const r of rolesForPosition(pos, side)) {
+  const list = rolesForPosition(pos, side).filter((r) => !r.needs && !(r.slots && (pos === 'DM' || pos === 'CM')));
+  let best = { id: list[0].id, stars: 1, z: -9 };
+  for (const r of list) {
     const z = roleSuitabilityZ(p, r.id, pos, pop);
     if (z > best.z) best = { id: r.id, stars: starsFromZ(z), z };
   }

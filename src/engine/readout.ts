@@ -15,6 +15,7 @@ import { getShape, restDefenceCount } from './shapes';
 import { modeInstability, PROTECT_TARGET, PUSH_TARGET, sliderArray, tacticalLoad } from './situational';
 import { tacticDistance, xiEntries } from './tactics';
 import type { PhaseKey, PhaseRatings, Sliders } from './types';
+import { instructionFit, withDefaults, type InstructionKey } from './instructions';
 import { ATT_KEYS, DEF_KEYS, PHASE_KEYS } from './types';
 
 export const PHASE_LABEL: Record<PhaseKey, string> = {
@@ -94,7 +95,54 @@ export function riskFlags(t: Tactic, xi: ReturnType<typeof xiEntries>, r: PhaseR
     if (f < 0.88) flags.push({ level: 'info', text: `${e.player.name} is out of position at ${e.oopPos}${e.ipPos !== e.oopPos ? ` / ${e.ipPos}` : ''}.` });
   }
   if (xi.length < 11) flags.push({ level: 'warn', text: `Only ${xi.length} of 11 slots filled.` });
+  flags.push(...instructionFlags(t, xi, r));
   return flags;
+}
+
+/** Risk flags for the eight instructions and restart pressing, from the engine's own fit terms. */
+export function instructionFlags(t: Tactic, xi: ReturnType<typeof xiEntries>, r: PhaseRatings): RiskFlag[] {
+  const ins = withDefaults(t.instructions);
+  const f = xi.length >= 11 ? instructionFit(xi) : null;
+  const pr = profile(r);
+  const flags: RiskFlag[] = [];
+  const pct = (x: number) => Math.round(x * 100);
+  const cbs = xi.filter((e) => e.oopPos === 'CB').map((e) => e.player);
+  if (ins.offsideTrap) {
+    const pace = avgAttr(cbs, 'pace'), conc = avgAttr(cbs, 'concentration');
+    if (pace < 12 || conc < 12 || (f && f.concentration < -0.02)) flags.push({ level: 'warn', text: `Offside trap with centre-backs averaging pace ${pace.toFixed(0)} and concentration ${conc.toFixed(0)}: when it fails, it fails badly.` });
+    else flags.push({ level: 'info', text: 'Offside trap: fewer balls in behind, but every mistimed step leaves a one-on-one. Chemistry in the back line matters.' });
+  }
+  if (f && ins.buildUp < 0.35 && f.buildUp < -0.02) flags.push({ level: 'warn', text: 'Playing through the press without a ball-playing keeper and centre-backs: expect turnovers in your own third.' });
+  if (f && ins.patience > 0.65 && pr.FN < -0.03) flags.push({ level: 'info', text: 'Working it into the box suits good finishers; this eleven finishes worse than it creates.' });
+  if (f && ins.patience < 0.35 && f.shooting < -0.02) flags.push({ level: 'info', text: 'Shooting early without long-range shooters: lots of shots, few good ones.' });
+  if (f && ins.freedom > 0.65 && f.flair < -0.02) flags.push({ level: 'warn', text: 'Expressive play without flair: more variance, but no better chances on average.' });
+  if (f && Math.abs(ins.overload - 0.5) > 0.15) {
+    const right = ins.overload > 0.5;
+    if ((right ? f.rightAtt - f.leftAtt : f.leftAtt - f.rightAtt) < -0.02) flags.push({ level: 'warn', text: `Overloading the ${right ? 'right' : 'left'} flank, but your ${right ? 'left' : 'right'} side has the better wide players.` });
+  }
+  if (ins.trap > 0.3 && pr.PR < -0.03) flags.push({ level: 'warn', text: `Pressing trap ${pct(ins.trap)} without strong pressers: the trap opens space ${ins.trapSide === 'wide' ? 'out wide' : 'inside'} without winning the ball.` });
+  if (f && ins.tackling > 0.65 && f.tackling < -0.02) flags.push({ level: 'warn', text: 'Aggressive tackling with poor tacklers: more fouls and set pieces conceded than balls won.' });
+  if (f && ins.crossEngage > 0.65 && f.wideWork < -0.02) flags.push({ level: 'info', text: 'Contesting crosses needs hard-working wide players; yours leave space inside without stopping the cross.' });
+  if (t.restartPress && t.restartPress.engagement - t.restartPress.line > 0.15) flags.push({ level: 'warn', text: `Disconnected restart press: engagement ${pct(t.restartPress.engagement)} with line ${pct(t.restartPress.line)} on goal kicks.` });
+  return flags;
+}
+
+/** One-line trade-off per instruction (shown under each control). */
+export function instructionTradeoff(key: InstructionKey | 'restart', t: Tactic): string {
+  const ins = withDefaults(t.instructions);
+  const v = (x: number) => Math.round(x * 100);
+  switch (key) {
+    case 'buildUp': return ins.buildUp < 0.5 ? `Build-up route ${v(ins.buildUp)}: keeps the ball from goal kicks if your keeper and centre-backs can pass (+), invites the press (-)` : `Build-up route ${v(ins.buildUp)}: goes over the press (+), gives the ball away more in your own third (-)`;
+    case 'patience': return ins.patience < 0.5 ? `Patience ${v(ins.patience)}: more shots, rewards long-range shooters (+), lower-quality chances (-)` : `Patience ${v(ins.patience)}: better chances that suit good finishers (+), fewer shots (-)`;
+    case 'freedom': return ins.freedom < 0.5 ? `Creative freedom ${v(ins.freedom)}: more organised build-up and progression (+), no moments of magic (-)` : `Creative freedom ${v(ins.freedom)}: flair players create better chances and the spread widens (+), less predictable for you too (-)`;
+    case 'overload': return Math.abs(ins.overload - 0.5) < 0.03 ? 'Overload side balanced: no flank bias.' : `Overload ${ins.overload > 0.5 ? 'right' : 'left'} ${v(Math.abs(ins.overload - 0.5) * 2)}: pays when your wide players on that side beat the opponent's weaker side (+), predictable otherwise (-)`;
+    case 'trap': return ins.trap <= 0.02 ? 'Pressing trap off: the press has no preferred zone.' : `Pressing trap ${v(ins.trap)}, forcing ${ins.trapSide}: more bite in the press (+), opens space ${ins.trapSide === 'wide' ? 'out wide' : 'through the middle'} (-)`;
+    case 'tackling': return ins.tackling < 0.5 ? `Tackling ${v(ins.tackling)}: fewer fouls and set pieces conceded (+), fewer balls won (-)` : `Tackling ${v(ins.tackling)}: more regains (+), more fouls, cards and set pieces conceded (-)`;
+    case 'crossEngage': return ins.crossEngage < 0.5 ? `Cross engagement ${v(ins.crossEngage)}: holds the shape inside (+), allows more crosses (-)` : `Cross engagement ${v(ins.crossEngage)}: fewer crosses allowed if your wide players work (+), more space inside (-)`;
+    case 'offsideTrap': return ins.offsideTrap ? 'Offside trap on: cuts some through balls (+), a mistimed step gives up a one-on-one (-)' : 'Offside trap off: the line drops with runners.';
+    case 'restart': return t.restartPress ? `Restarts from deep: engagement ${v(t.restartPress.engagement)}, line ${v(t.restartPress.line)}. About a quarter of the opponent's build-ups start from goal kicks and other deep restarts.` : 'Restarts from deep use your normal out-of-possession settings.';
+  }
+  return '';
 }
 
 /** One line per situational slider, from the deep-block fit, pressing profile and instability terms. */
@@ -167,11 +215,15 @@ export function buildReadout(club: Club, t: Tactic, norm: Norm, saved?: Tactic):
   return out;
 }
 
-/** League-average slider values (the AI clubs' tactics), for the marker on each slider. */
-export function leagueAverageSliders(clubs: Club[]): Sliders {
+/** League-average slider and instruction values (the AI clubs' tactics), for the marker on each control. */
+export function leagueAverageSliders(clubs: Club[]): Record<string, number> {
   const ai = clubs.filter((c) => !c.human && c.tactics.length);
-  const out = { directness: 0, tempo: 0, width: 0, engagement: 0, line: 0, counterpress: 0 } as Sliders;
-  for (const c of ai) for (const k of Object.keys(out) as (keyof Sliders)[]) out[k] += c.tactics[0].sliders[k] / ai.length;
+  const out: Record<string, number> = { directness: 0, tempo: 0, width: 0, engagement: 0, line: 0, counterpress: 0, buildUp: 0, patience: 0, freedom: 0, overload: 0, trap: 0, tackling: 0, crossEngage: 0 };
+  for (const c of ai) {
+    const t = c.tactics[0];
+    const ins = withDefaults(t.instructions) as unknown as Record<string, number>;
+    for (const k of Object.keys(out)) out[k] += ((k in t.sliders ? t.sliders[k as keyof Sliders] : ins[k]) ?? 0) / ai.length;
+  }
   return out;
 }
 

@@ -3,9 +3,10 @@ import type { CornerRoutine, MarkingScheme, OpponentBand, Tactic } from '../../e
 import { PLAYING_TIME_LABEL, type Player } from '../../engine/players';
 import { PHASE_LABEL, type Readout } from '../../engine/readout';
 import { roleStars, slotScore } from '../../engine/ratings';
-import { getRole, rolesForPosition } from '../../engine/roles';
+import { getRole, rolesForSlot } from '../../engine/roles';
 import { getShape, ipShapesFor, OOP_SHAPES, restDefenceCount } from '../../engine/shapes';
-import { activeTactic, cloneTactic, tacticDistance } from '../../engine/tactics';
+import { activeTactic, cloneTactic, tacticDistance, validateRoles } from '../../engine/tactics';
+import { INSTRUCTION_KEYS, withDefaults, type Instructions } from '../../engine/instructions';
 import { PHASE_KEYS, type Sliders, type StartMinute } from '../../engine/types';
 import { useGame } from '../../store/game';
 import { useUi } from '../../store/ui';
@@ -14,12 +15,40 @@ import { Pitch, type PitchView } from '../components/Pitch';
 import { Card, PhaseBar, Seg, Tag } from '../components/ui';
 import { f2, human, pct, posLabel } from '../format';
 
-const SLIDER_GROUPS: { title: string; sliders: { key: keyof Sliders; label: string; lo: string; hi: string }[] }[] = [
-  { title: 'Build-up', sliders: [{ key: 'directness', label: 'Directness', lo: 'Short, patient', hi: 'Long, direct' }] },
-  { title: 'Progression', sliders: [{ key: 'tempo', label: 'Tempo', lo: 'Slow', hi: 'Fast' }] },
-  { title: 'Final third', sliders: [{ key: 'width', label: 'Width', lo: 'Narrow', hi: 'Wide' }] },
-  { title: 'Transitions', sliders: [{ key: 'counterpress', label: 'Defensive transition', lo: 'Regroup', hi: 'Counter-press' }] },
-  { title: 'Press and block', sliders: [{ key: 'engagement', label: 'Line of engagement', lo: 'Low block', hi: 'High press' }, { key: 'line', label: 'Defensive line', lo: 'Deep', hi: 'Very high' }] },
+type NumInstruction = 'buildUp' | 'patience' | 'freedom' | 'overload' | 'trap' | 'tackling' | 'crossEngage';
+type Control =
+  | { kind: 'slider'; key: keyof Sliders; label: string; lo: string; hi: string }
+  | { kind: 'ins'; key: NumInstruction; label: string; lo: string; hi: string }
+  | { kind: 'trapSide' }
+  | { kind: 'offside' }
+  | { kind: 'restart' };
+
+/** Every control in its docs/07 panel. */
+const PANELS: { title: string; controls: Control[] }[] = [
+  { title: 'Build-up', controls: [
+    { kind: 'slider', key: 'directness', label: 'Directness', lo: 'Short, patient', hi: 'Long, direct' },
+    { kind: 'ins', key: 'buildUp', label: 'Build-up route', lo: 'Through the press', hi: 'Over the press' },
+  ] },
+  { title: 'Progression', controls: [
+    { kind: 'slider', key: 'tempo', label: 'Tempo', lo: 'Slow', hi: 'Fast' },
+    { kind: 'ins', key: 'freedom', label: 'Creative freedom', lo: 'Disciplined', hi: 'Expressive' },
+  ] },
+  { title: 'Final third', controls: [
+    { kind: 'slider', key: 'width', label: 'Width', lo: 'Narrow', hi: 'Wide' },
+    { kind: 'ins', key: 'patience', label: 'Patience in final third', lo: 'Shoot early', hi: 'Work it into the box' },
+    { kind: 'ins', key: 'overload', label: 'Overload side', lo: 'Left', hi: 'Right' },
+  ] },
+  { title: 'Transitions', controls: [{ kind: 'slider', key: 'counterpress', label: 'Defensive transition', lo: 'Regroup', hi: 'Counter-press' }] },
+  { title: 'Press and block', controls: [
+    { kind: 'slider', key: 'engagement', label: 'Line of engagement', lo: 'Low block', hi: 'High press' },
+    { kind: 'slider', key: 'line', label: 'Defensive line', lo: 'Deep', hi: 'Very high' },
+    { kind: 'ins', key: 'trap', label: 'Pressing trap', lo: 'Off', hi: 'Full' },
+    { kind: 'trapSide' },
+    { kind: 'ins', key: 'tackling', label: 'Tackling', lo: 'Ease off', hi: 'Aggressive' },
+    { kind: 'ins', key: 'crossEngage', label: 'Cross engagement', lo: 'Hold position', hi: 'Contest' },
+    { kind: 'offside' },
+    { kind: 'restart' },
+  ] },
 ];
 
 export function Tactics() {
@@ -72,20 +101,8 @@ export function Tactics() {
   const undo = () => { if (!past.length) return; setFuture((f) => [draft, ...f]); setDraft(past[past.length - 1]); setPast((p) => p.slice(0, -1)); };
   const redo = () => { if (!future.length) return; setPast((p) => [...p, draft]); setDraft(future[0]); setFuture((f) => f.slice(1)); };
 
-  const fixRoles = (t: Tactic) => {
-    const ipS = getShape(t.ipShape, 'ip'), oopS = getShape(t.oopShape, 'oop');
-    t.slots.forEach((s, i) => {
-      const ipOk = rolesForPosition(ipS.slots[i].pos, 'ip').some((r) => r.id === s.ipRole);
-      const oopOk = rolesForPosition(oopS.slots[i].pos, 'oop').some((r) => r.id === s.oopRole);
-      const p = s.playerId ? players.get(s.playerId) : undefined;
-      const best = (pos: typeof ipS.slots[number]['pos'], side: 'ip' | 'oop') => {
-        const list = rolesForPosition(pos, side);
-        return p ? list.map((r) => ({ r, z: roleStars(p, r.id, pos, pop) })).sort((a, b) => b.z - a.z)[0].r.id : list[0].id;
-      };
-      if (!ipOk) s.ipRole = best(ipS.slots[i].pos, 'ip');
-      if (!oopOk) s.oopRole = best(oopS.slots[i].pos, 'oop');
-    });
-  };
+  // after a shape change, any role the slot no longer allows is replaced by the best allowed one
+  const fixRoles = (t: Tactic) => validateRoles(t, club.squad, pop);
   const placePlayer = (slot: number, id: string) => edit((t) => {
     const from = t.slots.findIndex((s) => s.playerId === id);
     const prev = t.slots[slot].playerId;
@@ -169,14 +186,14 @@ export function Tactics() {
                 </label>
                 <label className="field">In-possession role
                   <select value={sel.ipRole} disabled={!editable} aria-label="In-possession role" data-testid="slot-ip-role" onChange={(e) => edit((t) => { t.slots[selected].ipRole = e.target.value; })}>
-                    {rolesForPosition(ip.slots[selected].pos, 'ip').map((ro2) => ({ ro2, st: selPlayer ? roleStars(selPlayer, ro2.id, ip.slots[selected].pos, pop) : 0 })).sort((a, b) => b.st - a.st).map(({ ro2, st }) => (
+                    {rolesForSlot(ip, oop, selected, 'ip').map((ro2) => ({ ro2, st: selPlayer ? roleStars(selPlayer, ro2.id, ip.slots[selected].pos, pop) : 0 })).sort((a, b) => b.st - a.st).map(({ ro2, st }) => (
                       <option key={ro2.id} value={ro2.id}>{ro2.name} {'★'.repeat(st)}</option>
                     ))}
                   </select>
                 </label>
                 <label className="field">Out-of-possession role
                   <select value={sel.oopRole} disabled={!editable} aria-label="Out-of-possession role" data-testid="slot-oop-role" onChange={(e) => edit((t) => { t.slots[selected].oopRole = e.target.value; })}>
-                    {rolesForPosition(oop.slots[selected].pos, 'oop').map((ro2) => ({ ro2, st: selPlayer ? roleStars(selPlayer, ro2.id, oop.slots[selected].pos, pop) : 0 })).sort((a, b) => b.st - a.st).map(({ ro2, st }) => (
+                    {rolesForSlot(ip, oop, selected, 'oop').map((ro2) => ({ ro2, st: selPlayer ? roleStars(selPlayer, ro2.id, oop.slots[selected].pos, pop) : 0 })).sort((a, b) => b.st - a.st).map(({ ro2, st }) => (
                       <option key={ro2.id} value={ro2.id}>{ro2.name} {'★'.repeat(st)}</option>
                     ))}
                   </select>
@@ -206,12 +223,9 @@ export function Tactics() {
 
         {/* instructions */}
         <div className="stack">
-          {SLIDER_GROUPS.map((g) => (
+          {PANELS.map((g) => (
             <Card key={g.title} title={g.title}>
-              {g.sliders.map((s) => (
-                <SliderRow key={s.key} label={s.label} lo={s.lo} hi={s.hi} value={draft.sliders[s.key]} league={ro?.leagueSliders[s.key]} tradeoff={ro?.tradeoffs[s.key]} disabled={!editable}
-                  testid={`slider-${s.key}`} onChange={(v) => edit((t) => { t.sliders[s.key] = v; })} />
-              ))}
+              {g.controls.map((c) => <ControlRow key={c.kind === 'slider' || c.kind === 'ins' ? c.key : c.kind} c={c} draft={draft} ro={ro} editable={editable} edit={edit} />)}
             </Card>
           ))}
           <Card title="Set pieces">
@@ -238,6 +252,51 @@ export function Tactics() {
   );
 }
 
+function ControlRow({ c, draft, ro, editable, edit }: { c: Control; draft: Tactic; ro: ReadoutResult | null; editable: boolean; edit: (fn: (t: Tactic) => void) => void }) {
+  const ins = withDefaults(draft.instructions);
+  const setIns = (fn: (i: Instructions) => void) => edit((t) => { t.instructions = withDefaults(t.instructions); fn(t.instructions); });
+  if (c.kind === 'slider') {
+    return <SliderRow label={c.label} lo={c.lo} hi={c.hi} value={draft.sliders[c.key]} league={ro?.leagueSliders[c.key]} tradeoff={ro?.tradeoffs[c.key]} disabled={!editable}
+      testid={`slider-${c.key}`} onChange={(v) => edit((t) => { t.sliders[c.key] = v; })} />;
+  }
+  if (c.kind === 'ins') {
+    return <SliderRow label={c.label} lo={c.lo} hi={c.hi} value={ins[c.key]} league={ro?.leagueSliders[c.key]} tradeoff={ro?.tradeoffs[c.key]} disabled={!editable}
+      testid={`ins-${c.key}`} onChange={(v) => setIns((i) => { i[c.key] = v; })} />;
+  }
+  if (c.kind === 'trapSide') {
+    if (ins.trap <= 0.02) return null;
+    return (
+      <div className="row small" style={{ marginBottom: 8 }}>
+        <span className="ink2">Trap forces play</span>
+        <Seg label="Pressing trap side" value={ins.trapSide} onChange={(v) => { if (editable) setIns((i) => { i.trapSide = v; }); }} options={[{ v: 'wide', label: 'Wide' }, { v: 'inside', label: 'Inside' }]} />
+      </div>
+    );
+  }
+  if (c.kind === 'offside') {
+    return (
+      <div className="stack" style={{ gap: 2, marginBottom: 8 }}>
+        <label className="row small"><input type="checkbox" checked={ins.offsideTrap} disabled={!editable} data-testid="ins-offsideTrap" onChange={(e) => setIns((i) => { i.offsideTrap = e.target.checked; })} /> <b>Offside trap</b></label>
+        {ro?.tradeoffs.offsideTrap && <div className="small ink2">{ro.tradeoffs.offsideTrap}</div>}
+      </div>
+    );
+  }
+  const r = draft.restartPress;
+  return (
+    <div className="stack" style={{ gap: 2, marginTop: 4 }}>
+      <label className="row small"><input type="checkbox" checked={!!r} disabled={!editable} data-testid="restart-press"
+        onChange={(e) => edit((t) => { t.restartPress = e.target.checked ? { engagement: Math.min(1, t.sliders.engagement + 0.3), line: t.sliders.line, trap: withDefaults(t.instructions).trap } : null; })} /> <b>Different settings against restarts from deep</b></label>
+      {ro?.tradeoffs.restart && <div className="small ink2">{ro.tradeoffs.restart}</div>}
+      {r && (
+        <div style={{ paddingLeft: 12, borderLeft: '2px solid var(--line)' }}>
+          <SliderRow label="Restarts: line of engagement" lo="Low block" hi="High press" value={r.engagement} disabled={!editable} testid="restart-engagement" onChange={(v) => edit((t) => { t.restartPress!.engagement = v; })} />
+          <SliderRow label="Restarts: defensive line" lo="Deep" hi="Very high" value={r.line} disabled={!editable} testid="restart-line" onChange={(v) => edit((t) => { t.restartPress!.line = v; })} />
+          <SliderRow label="Restarts: pressing trap" lo="Off" hi="Full" value={r.trap} disabled={!editable} testid="restart-trap" onChange={(v) => edit((t) => { t.restartPress!.trap = v; })} />
+        </div>
+      )}
+    </div>
+  );
+}
+
 function SliderRow({ label, lo, hi, value, league, tradeoff, onChange, disabled, testid }: { label: string; lo: string; hi: string; value: number; league?: number; tradeoff?: string; onChange: (v: number) => void; disabled?: boolean; testid: string }) {
   return (
     <div className="stack" style={{ gap: 2, marginBottom: 8 }}>
@@ -247,7 +306,7 @@ function SliderRow({ label, lo, hi, value, league, tradeoff, onChange, disabled,
           title={tradeoff} onChange={(e) => onChange(Number(e.target.value) / 100)} />
         {league !== undefined && <div title={`League average ${Math.round(league * 100)}`} style={{ position: 'absolute', left: `calc(${league * 100}% - 1px)`, top: -2, width: 2, height: 6, background: 'var(--ink-3)' }} />}
       </div>
-      <div className="row tiny muted" style={{ justifyContent: 'space-between' }}><span>{lo}</span><span>league average marked</span><span>{hi}</span></div>
+      <div className="row tiny muted" style={{ justifyContent: 'space-between' }}><span>{lo}</span>{league !== undefined && <span>league average marked</span>}<span>{hi}</span></div>
       {tradeoff && <div className="small ink2">{tradeoff}</div>}
     </div>
   );
@@ -328,6 +387,10 @@ function diffLines(a: Tactic, b: Tactic): string[] {
   if (a.oopShape !== b.oopShape) out.push(`Out of possession ${a.oopShape} to ${b.oopShape}`);
   if (a.ipShape !== b.ipShape) out.push(`In possession ${a.ipShape} to ${b.ipShape}`);
   for (const k of Object.keys(a.sliders) as (keyof Sliders)[]) if (Math.abs(a.sliders[k] - b.sliders[k]) > 0.005) out.push(`${k} ${Math.round(a.sliders[k] * 100)} to ${Math.round(b.sliders[k] * 100)}`);
+  const ia = withDefaults(a.instructions), ib = withDefaults(b.instructions);
+  for (const k of INSTRUCTION_KEYS) if (ia[k] !== ib[k]) out.push(`${INSTRUCTION_LABEL[k]} ${fmtIns(ia[k])} to ${fmtIns(ib[k])}`);
+  if (ia.trapSide !== ib.trapSide && ib.trap > 0) out.push(`Pressing trap now forces play ${ib.trapSide}`);
+  if (JSON.stringify(a.restartPress) !== JSON.stringify(b.restartPress)) out.push('Restart pressing changed');
   a.slots.forEach((s, i) => {
     if (s.ipRole !== b.slots[i].ipRole) out.push(`Slot ${i + 1} in possession: ${getRole(s.ipRole).name} to ${getRole(b.slots[i].ipRole).name}`);
     if (s.oopRole !== b.slots[i].oopRole) out.push(`Slot ${i + 1} out of possession: ${getRole(s.oopRole).name} to ${getRole(b.slots[i].oopRole).name}`);
@@ -335,6 +398,11 @@ function diffLines(a: Tactic, b: Tactic): string[] {
   if (a.setPieces.corners !== b.setPieces.corners || a.setPieces.marking !== b.setPieces.marking) out.push('Set-piece routines changed');
   return out;
 }
+
+const INSTRUCTION_LABEL: Record<(typeof INSTRUCTION_KEYS)[number], string> = {
+  buildUp: 'Build-up route', patience: 'Patience', freedom: 'Creative freedom', overload: 'Overload side', trap: 'Pressing trap', tackling: 'Tackling', crossEngage: 'Cross engagement', offsideTrap: 'Offside trap',
+};
+const fmtIns = (v: number | boolean) => (typeof v === 'boolean' ? (v ? 'on' : 'off') : String(Math.round(v * 100)));
 
 function Diff({ a, b }: { a: Tactic; b: Tactic }) {
   const lines = diffLines(a, b);
@@ -422,6 +490,7 @@ function Compare({ a, b, onClose }: { a: Tactic; b: Tactic; onClose: () => void 
   const rows: [string, string, string][] = [
     ['Out of possession', a.oopShape, b.oopShape], ['In possession', a.ipShape, b.ipShape],
     ...(Object.keys(a.sliders) as (keyof Sliders)[]).map((k) => [k, String(Math.round(a.sliders[k] * 100)), String(Math.round(b.sliders[k] * 100))] as [string, string, string]),
+    ...INSTRUCTION_KEYS.map((k) => [INSTRUCTION_LABEL[k], fmtIns(withDefaults(a.instructions)[k]), fmtIns(withDefaults(b.instructions)[k])] as [string, string, string]),
     ['Corners', a.setPieces.corners, b.setPieces.corners], ['Marking', a.setPieces.marking, b.setPieces.marking],
     ['When leading', a.situational.leadMode.toFixed(2), b.situational.leadMode.toFixed(2)], ['When trailing', a.situational.trailMode.toFixed(2), b.situational.trailMode.toFixed(2)],
     ['When level', a.situational.levelMode.toFixed(2), b.situational.levelMode.toFixed(2)],

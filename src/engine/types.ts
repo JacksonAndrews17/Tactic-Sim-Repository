@@ -1,4 +1,5 @@
 /** Shared engine types. Pure data, no behaviour. */
+import type { InstructionFit, Instructions, RestartPress } from './instructions';
 
 export const ATT_KEYS = ['BU', 'PG', 'CR', 'FN', 'TR', 'SP'] as const;
 export const DEF_KEYS = ['PR', 'MB', 'BX', 'GK', 'RD', 'SD'] as const;
@@ -22,8 +23,21 @@ export interface Situational {
   levelFrom: StartMinute;
 }
 
-/** What the match engine needs from a tactic. */
-export interface EngineTactic extends Sliders, Situational {}
+/** What the match engine needs from a tactic. Instructions and restart press default to neutral when absent. */
+export interface EngineTactic extends Sliders, Situational {
+  ins?: Instructions;
+  restart?: RestartPress | null;
+}
+
+/** Situational substitutions: rating shift per change that a protecting or chasing side makes at a window. */
+export interface SituationalSubs {
+  /** Rating units moved from attack to defence by a defensive change (protect mode). */
+  protect: number;
+  /** Rating units moved from defence to attack by an attacking change (push mode). */
+  push: number;
+  /** Planned changes available (the five-change budget already includes these). */
+  max: number;
+}
 
 /** What the match engine needs from a team. */
 export interface EngineTeam {
@@ -32,6 +46,8 @@ export interface EngineTeam {
   chemistry: number;
   familiarity: number;
   benchGap: number;
+  fit?: InstructionFit;
+  situSubs?: SituationalSubs;
 }
 
 export type EngineParams = {
@@ -78,6 +94,22 @@ export interface TeamMatchStats {
   lateXgAgainst: number;
   protectMinutes: number;
   pushMinutes: number;
+  /** Expected fouls and yellow cards committed (stats only). */
+  fouls: number;
+  yellows: number;
+  /** Set pieces conceded (the opponent's set-piece sequences). */
+  setPiecesConceded: number;
+  offsideCatches: number;
+  trapBeaten: number;
+  /** Expected crosses faced. */
+  crossesFaced: number;
+  highTurnoversFromRestarts: number;
+}
+
+export interface SituationalSubEvent {
+  minute: number;
+  team: 0 | 1;
+  kind: 'protect' | 'push';
 }
 
 export interface SegmentRecord {
@@ -95,4 +127,5 @@ export interface MatchSim {
   stats: [TeamMatchStats, TeamMatchStats];
   segments: SegmentRecord[];
   shotEvents: ShotEvent[];
+  situationalSubs: SituationalSubEvent[];
 }
