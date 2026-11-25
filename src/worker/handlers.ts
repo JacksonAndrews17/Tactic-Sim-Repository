@@ -3,7 +3,7 @@
  * Kept separate from the worker entry so it can be unit tested in Node.
  */
 import {
-  applyBoardPick, confirmJanuaryTactic, createCareer, januaryBoard, januaryWindow, promoteAcademyPlayer, releasePlayers, simulateFirstHalf,
+  applyBoardPick, confirmJanuaryTactic, createCareer, decideLoanReturn, januaryBoard, januaryWindow, promoteAcademyPlayer, releasePlayers, simulateFirstHalf,
   simulateSecondHalf, startNextSeason, startSummer, SAVE_VERSION,
 } from '../engine/career';
 import { familiarityCap, preseasonDrill } from '../engine/familiarity';
@@ -62,6 +62,9 @@ export class EngineHost {
         return this.need();
       case 'release':
         releasePlayers(this.need(), op.ids, op.loan);
+        return this.need();
+      case 'loanDecision':
+        decideLoanReturn(this.need(), op.playerId, op.choice);
         return this.need();
       case 'promote':
         promoteAcademyPlayer(this.need(), op.id);

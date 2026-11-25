@@ -53,7 +53,7 @@ function poisson(rng: Rng, mean: number): number {
 /** Optional observer for every club's moves (measurement tests only; no effect on the game). */
 export const transferObserver: { onMove: ((move: TransferMove, club: Club) => void) | null } = { onMove: null };
 
-function moveOf(c: Career, kind: TransferMove['kind'], p: Player, club: Club, other: string, reason: string, xiQ: number): TransferMove {
+export function moveOf(c: Career, kind: TransferMove['kind'], p: Player, club: Club, other: string, reason: string, xiQ: number): TransferMove {
   const m: TransferMove = { kind, playerId: p.id, name: p.name, clubId: club.id, otherClub: other, reason, position: p.primary, age: Math.floor(p.age), quality: qualityOf(c, p) - xiQ, overall: overall(p) };
   transferObserver.onMove?.(m, club);
   return m;
@@ -132,11 +132,12 @@ export function departures(c: Career, club: Club, rng: Rng, o: DepartureOptions)
   }
   for (const x of list) if (ids.has(x.p.id)) moves.push(moveOf(c, 'departure', x.p, club, x.to, x.reason, xiQ));
   club.squad = club.squad.filter((p) => !ids.has(p.id));
-  // a poached player joins the bigger club
+  // a poached or sold player joins the bigger club, but never yours: your arrivals are your own
+  // window's recorded signings (a silent join used up the room your arrivals needed; D20)
   for (const m of moves) {
     const dest = c.clubs.find((x) => x.id === m.otherClub);
     const p = list.find((x) => x.p.id === m.playerId)!.p;
-    if (dest && dest.squad.length < MAX_SQUAD) joinClub(dest, p);
+    if (dest && !dest.human && dest.squad.length < MAX_SQUAD) joinClub(dest, p);
   }
   return moves;
 }

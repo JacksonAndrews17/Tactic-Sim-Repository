@@ -195,7 +195,7 @@ export type { Club };
 
 import {
   academyIntake, aiConverge, aiPromote, aiTargetGap, bandCap, coupQuality, departures, drawBoardOptions, enforceSquadRules, evolveResources, joinClub, neededPositions,
-  promoteProspect, randomArrivals, releasePlayer, signPlayer, summerArrivalCount, xiQuality,
+  moveOf, promoteProspect, randomArrivals, releasePlayer, signPlayer, summerArrivalCount, xiQuality,
 } from './transfers';
 import { agePairs, applyTacticChange } from './familiarity';
 import { overCap, MAX_SQUAD } from './squadRules';
@@ -203,7 +203,7 @@ import { activeTactic, bestRolesFor, benchOrder, cloneTactic, pickXi, tacticDist
 import { tacticShapes } from './positions';
 import { isAvailable } from './fitness';
 import { devOverall, type Position } from './players';
-import type { Tactic, TransferMove } from './model';
+import type { LoanSpell, Tactic, TransferMove } from './model';
 import { generateProspect, generateSquad } from './squadgen';
 import { clubName } from './names';
 import { computeFixturePar, depthGapForRank, LEVEL_PER_STRENGTH, PROFILE_STYLES, seedPairMinutes, startersForStyle, staticEngineTeam } from './league';
@@ -382,8 +382,25 @@ export function startSummer(c: Career): void {
     enforceSquadRules(c, club, r);
     for (const t of club.tactics) repairTactic(club, t, pop);
   }
+  // your players out on loan: contracts run down while away; those due back wait for your call
+  // after the board pick, unless the contract ran out (D21)
+  const human = humanClub(c);
+  for (const l of c.loansOut ?? []) {
+    l.player.contractYears -= 1;
+    if (l.backSeason > c.season) continue;
+    if (l.player.contractYears <= 0) {
+      humanMoves.push(moveOf(c, 'departure', l.player, human, '', LOAN_EXPIRED, xiQuality(c, human)));
+      l.due = false;
+      l.backSeason = -1;
+    } else {
+      l.due = true;
+      l.player.injury = undefined; // a season to recover
+    }
+  }
+  if (c.loansOut) c.loansOut = c.loansOut.filter((l) => l.backSeason !== -1);
   c.transfers.push({ season: c.season, window: 'summer', moves: humanMoves });
   for (const m of humanMoves) notify(c, `${m.name} left: ${m.reason.toLowerCase()}.`, 'transfer');
+  for (const l of c.loansOut ?? []) if (l.due) notify(c, `${l.player.name} is back from loan: bring him back, loan him again or release him.`, 'transfer');
   c.boardOptions = drawBoardOptions(c);
   c.summerStep = 'pick';
   c.phase = 'summer';
@@ -439,7 +456,8 @@ export function applyBoardPick(c: Career, optionId: string, choice: BoardPickCho
       break;
     }
   }
-  const departedCount = (c.transfers[c.transfers.length - 1]?.moves ?? []).filter((m) => m.kind === 'departure').length;
+  // departures from the 25 (a contract that ran out on loan was not in it)
+  const departedCount = (c.transfers[c.transfers.length - 1]?.moves ?? []).filter((m) => m.kind === 'departure' && m.reason !== LOAN_EXPIRED).length;
   moves.push(...randomArrivals(c, club, rng, 'summer', c.effects.targetedScouting, departedCount));
   // your club's resources buy signings too: if the squad has fallen well below them, the board funds a move
   for (const tt of club.tactics) repairTactic(club, tt, (c.normalisation as Norm).pop);
@@ -461,8 +479,13 @@ export function releasePlayers(c: Career, ids: string[], loan = false): Transfer
   const club = humanClub(c);
   const moves: TransferMove[] = [];
   for (const id of ids) {
+    const p = club.squad.find((x) => x.id === id);
     const m = releasePlayer(c, club, id, loan);
-    if (m) moves.push(m);
+    if (!m) continue;
+    moves.push(m);
+    // a loan is a season away, not a release: he is back the next summer, when you decide (D21).
+    // Someone you only have on loan yourself goes back to his club instead.
+    if (loan && p && !p.tags.includes('LOAN')) (c.loansOut ??= []).push({ player: p, backSeason: c.phase === 'summer' ? c.season + 1 : c.season, due: false });
   }
   const t = c.transfers[c.transfers.length - 1];
   if (t) t.moves.push(...moves);
@@ -478,11 +501,55 @@ export function promoteAcademyPlayer(c: Career, id: string): boolean {
   return ok;
 }
 
+export type LoanChoice = 'return' | 'loan' | 'release';
+export const LOAN_EXPIRED = 'Contract expired while on loan';
+
+/** Players back from loan this summer, waiting for your decision. */
+export function loansDue(c: Career): LoanSpell[] {
+  return (c.loansOut ?? []).filter((l) => l.due);
+}
+
+/**
+ * Your call on a player back from loan (after the board pick, so the summer's signings are already
+ * in): bring him back into the 25 (the cap check follows), loan him out for another season, or release him.
+ */
+export function decideLoanReturn(c: Career, playerId: string, choice: LoanChoice): TransferMove | null {
+  if (c.phase !== 'summer') throw new Error('loan decisions are made in the summer');
+  if (c.summerStep === 'pick') throw new Error('pick a board option first');
+  const l = loansDue(c).find((x) => x.player.id === playerId);
+  if (!l) throw new Error('that player is not back from loan');
+  const club = humanClub(c);
+  const p = l.player;
+  if (choice === 'loan') {
+    l.due = false;
+    l.backSeason = c.season + 1;
+    notify(c, `${p.name} goes out on loan again until next summer.`, 'transfer');
+    return null;
+  }
+  c.loansOut = (c.loansOut ?? []).filter((x) => x !== l);
+  const t = c.transfers[c.transfers.length - 1];
+  const xiQ = xiQuality(c, club);
+  if (choice === 'release') {
+    const m = moveOf(c, 'release', p, club, 'released', 'Released after his loan', xiQ);
+    t.moves.push(m);
+    notify(c, `${p.name} was released after his loan.`, 'transfer');
+    return m;
+  }
+  joinClub(club, p);
+  const m = moveOf(c, 'arrival', p, club, '', 'Back from loan', xiQ);
+  t.moves.push(m);
+  for (const tt of club.tactics) repairTactic(club, tt, (c.normalisation as Norm).pop);
+  c.pendingRelease = overCap(club);
+  notify(c, `${p.name} (${p.primary}, ${Math.floor(p.age)}) is back from loan.`, 'transfer');
+  return m;
+}
+
 /** Start the next season: new calendar, re-centred ratings, drilled tactics, new par and tier. */
 export function startNextSeason(c: Career, parSeasons = 120): void {
   if (c.phase !== 'summer') throw new Error(`cannot start a season from ${c.phase}`);
   if (c.pendingRelease > 0) throw new Error(`squad is over the cap by ${c.pendingRelease}`);
   if (c.summerStep === 'pick') throw new Error('pick a board option first');
+  if (loansDue(c).length) throw new Error('decide on the players back from loan first');
   c.season += 1;
   c.summerStep = null;
   c.januaryEdits = null;

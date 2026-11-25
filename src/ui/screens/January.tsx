@@ -40,7 +40,7 @@ export function MoveCards({ career, moves }: { career: Career; moves: TransferMo
           <div key={`${m.kind}-${m.playerId}`} className="cardlet" role="button" tabIndex={0} onClick={() => p && openPlayer(m.playerId)} onKeyDown={(e) => { if (e.key === 'Enter' && p) openPlayer(m.playerId); }}>
             <div className="row"><b>{m.name}</b><span className="muted small">{m.position}, {m.age}</span><span style={{ flex: 1 }} />
               <Tag kind={m.kind === 'arrival' ? 'good' : m.kind === 'academy' ? 'you' : m.kind === 'departure' || m.kind === 'release' ? 'bad' : undefined}>{m.kind === 'academy' ? 'ACADEMY' : m.kind.toUpperCase()}</Tag></div>
-            <div className="small ink2">{m.reason}{m.kind === 'arrival' ? `, from ${clubName(career, m.otherClub)}` : m.kind === 'departure' ? `, to ${clubName(career, m.otherClub)}` : ''}</div>
+            <div className="small ink2">{m.reason}{!m.otherClub ? '' : m.kind === 'arrival' ? `, from ${clubName(career, m.otherClub)}` : m.kind === 'departure' ? `, to ${clubName(career, m.otherClub)}` : ''}</div>
             <div className="small">Overall <b className="num">{m.overall}</b> · quality vs your starters <b className={`num ${m.quality >= 0 ? 'good' : 'bad'}`}>{signed(m.quality, 2)} SD</b></div>
             {m.kind === 'arrival' && p && (() => {
               const ipB = bestRole(p, p.primary, 'ip', career.normalisation.pop);
@@ -66,7 +66,7 @@ export function ReleasePanel({ career }: { career: Career }) {
   const suggestion = suggestRelease(club);
   return (
     <Card section="release" title={`25-man cap: release or loan ${career.pendingRelease} player${career.pendingRelease > 1 ? 's' : ''}`}>
-      <div className="notice warn small" style={{ marginBottom: 8 }}>You have {club.squad.length} registered players. The game suggests the lowest-value player{suggestion ? `: ${suggestion.name}` : ''}.</div>
+      <div className="notice warn small" style={{ marginBottom: 8 }}>You have {club.squad.length} registered players. The game suggests the lowest-value player{suggestion ? `: ${suggestion.name}` : ''}. A player you loan out is back next summer, when you decide whether to keep him.</div>
       <table className="data">
         <thead><tr><th>Player</th><th>Age</th><th>Pos</th><th className="num">Overall</th><th>Role</th><th /></tr></thead>
         <tbody>

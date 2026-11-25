@@ -10,7 +10,7 @@ import { MoveCards, ReleasePanel } from './January';
 const PICK_POSITIONS = POSITIONS;
 
 export function Summer() {
-  const { career, boardPick, promote, busy } = useGame();
+  const { career, boardPick, promote, loanDecision, busy } = useGame();
   const openPlayer = useUi((s) => s.openPlayer);
   const [choice, setChoice] = useState<string | null>(null);
   const [positions, setPositions] = useState<Position[]>(['ST', 'CB']);
@@ -74,6 +74,32 @@ export function Summer() {
               </div>
             </div>
           )}
+        </Card>
+      )}
+      {(career.loansOut ?? []).length > 0 && (
+        <Card section="loans" title="Back from loan">
+          {picking && (career.loansOut ?? []).some((l) => l.due) && <div className="notice small" style={{ marginBottom: 8 }}>Decide on these players after the board pick, once the summer signings are in.</div>}
+          <div className="table-wrap"><table className="data" aria-label="Players back from loan">
+            <thead><tr><th>Player</th><th className="num">Age</th><th>Pos</th><th className="num">Overall</th><th className="num">Contract</th><th /></tr></thead>
+            <tbody>
+              {(career.loansOut ?? []).map(({ player: p, due }) => (
+                <tr key={p.id}>
+                  <td>{p.name}</td><td className="num">{Math.floor(p.age)}</td><td>{p.primary}</td><td className="num">{overall(p)}</td>
+                  <td className="num">{p.contractYears} yr{p.contractYears === 1 ? '' : 's'}</td>
+                  <td>
+                    {due ? (
+                      <div className="row" style={{ gap: 6 }}>
+                        <button type="button" className="btn small" disabled={picking || !!busy} data-testid={`loan-back-${p.id}`} onClick={() => void loanDecision(p.id, 'return')}>Bring back</button>
+                        <button type="button" className="btn small" disabled={picking || !!busy} data-testid={`loan-again-${p.id}`} onClick={() => void loanDecision(p.id, 'loan')}>Loan again</button>
+                        <button type="button" className="btn small ghost danger" disabled={picking || !!busy} data-testid={`loan-free-${p.id}`} onClick={() => void loanDecision(p.id, 'release')}>Release</button>
+                      </div>
+                    ) : <span className="small muted">On loan until next summer</span>}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table></div>
+          <div className="small muted" style={{ marginTop: 6 }}>Bringing a player back can take you over 25; you then release or loan someone.</div>
         </Card>
       )}
       {!picking && <ReleasePanel career={career} />}

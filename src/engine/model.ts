@@ -215,6 +215,14 @@ export interface Effects {
   keepStarId: string | null;
 }
 
+/** One of your players out on loan: away until the summer of season `backSeason`, then your call (docs/DEVIATIONS.md D21). */
+export interface LoanSpell {
+  player: Player;
+  backSeason: number;
+  /** Back this summer and waiting for your decision: bring him back, loan him again or release him. */
+  due: boolean;
+}
+
 export interface TransferMove {
   kind: 'arrival' | 'departure' | 'academy' | 'promotion' | 'release';
   playerId: string;
@@ -310,6 +318,8 @@ export interface Career {
   /** Departures this summer that "Keep your star" can block. */
   blockableDepartures: string[];
   departedPlayers: Record<string, Player>;
+  /** Your players out on loan (absent in saves from before loans returned). */
+  loansOut?: LoanSpell[];
   playerHistory: Record<string, { season: number; overallStart: number; overallEnd: number }[]>;
   lastSeasonDev: { playerId: string; name: string; change: number }[];
 }

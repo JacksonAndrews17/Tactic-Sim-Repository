@@ -45,7 +45,9 @@ function usePrimary() {
     return { label: career.careerOver ? 'See career summary' : 'Continue to summer', disabled: !!busy, run: async () => { const c = await startSummer(); if (c) go(c.phase === 'over' ? 'over' : 'summer'); } };
   }
   if (p === 'summer') {
-    const blocked = career.summerStep === 'pick' ? 'Choose a board option first' : releaseHint;
+    const due = (career.loansOut ?? []).filter((l) => l.due).length;
+    const loanHint = due ? `Decide on ${due} player${due > 1 ? 's' : ''} back from loan` : undefined;
+    const blocked = career.summerStep === 'pick' ? 'Choose a board option first' : loanHint ?? releaseHint;
     return { label: 'Start next season', disabled: !!busy || !!blocked, blocked, fix: 'summer' as Route, run: async () => { if (await nextSeason()) go('club'); } };
   }
   if (p === 'over') return { label: 'New career', disabled: false, run: async () => { useGame.getState().quit(); go('new'); } };
@@ -125,7 +127,7 @@ export function App() {
           <span className="grow" />
           {primary?.blocked && !busy && (
             <button type="button" className="btn ghost small warn" data-testid="primary-blocked"
-              onClick={() => { if (primary.fix) go(primary.fix); setTimeout(() => document.querySelector('[data-section="release"], [data-section="board-pick"]')?.scrollIntoView({ block: 'start' }), 50); }}>
+              onClick={() => { if (primary.fix) go(primary.fix); setTimeout(() => document.querySelector('[data-section="board-pick"], [data-section="loans"], [data-section="release"]')?.scrollIntoView({ block: 'start' }), 50); }}>
               {primary.blocked}
             </button>
           )}
