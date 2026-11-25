@@ -154,6 +154,12 @@ function Transitions({ r, names }: { r: MatchResult; names: string[] }) {
     ['Set-piece xG', f2(s[0].setPieceXg), f2(s[1].setPieceXg)],
     ['Possession (estimate)', `${Math.round(s[0].possession * 100)}%`, `${Math.round(s[1].possession * 100)}%`],
     ['xG conceded after 70 minutes', f2(s[0].lateXgAgainst), f2(s[1].lateXgAgainst)],
+    ['High turnovers from restarts', String(s[0].highTurnoversFromRestarts ?? 0), String(s[1].highTurnoversFromRestarts ?? 0)],
+    ['Fouls (estimate)', String(Math.round(s[0].fouls ?? 0)), String(Math.round(s[1].fouls ?? 0))],
+    ['Set pieces conceded', String(s[0].setPiecesConceded ?? 0), String(s[1].setPiecesConceded ?? 0)],
+    ['Crosses faced (estimate)', String(Math.round(s[0].crossesFaced ?? 0)), String(Math.round(s[1].crossesFaced ?? 0))],
+    ['Offside catches (estimate)', String(Math.round(s[0].offsideCatches ?? 0)), String(Math.round(s[1].offsideCatches ?? 0))],
+    ['Offside trap beaten', String(s[0].trapBeaten ?? 0), String(s[1].trapBeaten ?? 0)],
   ];
   return (
     <Card title="Transitions and set pieces">
