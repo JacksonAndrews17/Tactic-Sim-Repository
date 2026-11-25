@@ -110,13 +110,14 @@ export function selectTeam(club: Club, tactic: Tactic, ctx: SelectionContext): M
       if (s > bestS) { bestS = s; best = p; }
     }
     const tolerance = n.fav?.role === 'prospect' ? 3.0 : 2.2;
-    if (n.kind === 'rotation' && n.fav && (!best || bestS < slotScore(n.fav, ip.slots[n.slot].pos, oop.slots[n.slot].pos, ctx.pop) - tolerance)) {
+    // (a resting favourite may already have been picked to cover another slot: then he cannot play twice)
+    if (n.kind === 'rotation' && n.fav && !used.has(n.fav.id) && (!best || bestS < slotScore(n.fav, ip.slots[n.slot].pos, oop.slots[n.slot].pos, ctx.pop) - tolerance)) {
       // no sensible replacement with fresh legs: the favourite plays
       best = n.fav;
     } else if (n.fav && n.kind !== 'unavailable') {
       rested.push(n.fav.id);
     }
-    if (!best && n.fav && isAvailable(n.fav)) best = n.fav;
+    if (!best && n.fav && isAvailable(n.fav) && !used.has(n.fav.id)) best = n.fav;
     if (best) { xi[n.slot] = best; used.add(best.id); }
   }
 

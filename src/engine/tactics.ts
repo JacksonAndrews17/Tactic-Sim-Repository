@@ -4,9 +4,9 @@
  */
 import { ARCHETYPES, type ArchetypeName } from './archetypes';
 import type { Club, CornerRoutine, MarkingScheme, Tactic, TacticSlot } from './model';
-import type { Player, Position } from './players';
-import { bestRole, composite, CORNER_WEIGHTS, MARKING_WEIGHTS, roleSuitabilityZ, slotScore, type PopStats, type XiEntry } from './ratings';
-import { rolesForPosition } from './roles';
+import type { Player } from './players';
+import { composite, CORNER_WEIGHTS, MARKING_WEIGHTS, roleSuitabilityZ, slotScore, type PopStats, type XiEntry } from './ratings';
+import { rolesForSlot } from './roles';
 import { getShape, type Shape } from './shapes';
 import type { EngineTactic, Situational, Sliders } from './types';
 import { DEFAULT_INSTRUCTIONS, instructionChanges, withDefaults, type Instructions, type RestartPress } from './instructions';
@@ -25,8 +25,8 @@ export const ARCHETYPE_SETUP: Record<ArchetypeName, ArchetypeSetup> = {
   'Vertical possession': { oop: '4-2-3-1', ip: '3-2-4-1', prefer: ['dlp', 'ap', 'if', 'press-leader'] },
   'Wing play': { oop: '4-4-2', ip: '4-3-3', prefer: ['winger', 'ofb', 'wb', 'tf'] },
   Direct: { oop: '4-4-2', ip: '4-2-3-1', prefer: ['tf', 'cf-channel', 'stopper', 'lhk'] },
-  'Fluid counter': { oop: '4-2-3-1', ip: '4-3-3', prefer: ['cf-channel', 'if', 'wide-outlet', 'cover'] },
-  'Low block counter': { oop: '5-4-1', ip: '3-4-3', prefer: ['cover', 'screen', 'fb-tuck', 'gk', 'wide-outlet'] },
+  'Fluid counter': { oop: '4-2-3-1', ip: '4-3-3', prefer: ['cf-channel', 'if', 'wide-outlet', 'stays-high', 'cover'] },
+  'Low block counter': { oop: '5-4-1', ip: '3-4-3', prefer: ['cover', 'screen', 'fb-tuck', 'gk', 'wide-outlet', 'stays-high'] },
   Balanced: { oop: '4-3-3', ip: '4-3-3', prefer: [] },
 };
 
@@ -85,17 +85,33 @@ export function pickXi(players: Player[], ip: Shape, oop: Shape, pop: PopStats, 
   return out;
 }
 
-export function bestRolesFor(p: Player, ipPos: Position, oopPos: Position, pop: PopStats, prefer: string[] = []): { ipRole: string; oopRole: string } {
-  const pick = (pos: Position, side: 'ip' | 'oop') => {
-    let best = bestRole(p, pos, side, pop);
-    for (const r of rolesForPosition(pos, side)) {
-      if (!prefer.includes(r.id)) continue;
-      const z = roleSuitabilityZ(p, r.id, pos, pop) + 0.5;
-      if (z > best.z) best = { id: r.id, stars: 0, z };
+/** Best roles for a player in one slot of a shape pair, among the roles that slot allows (preferred roles get a bonus). */
+export function bestRolesFor(p: Player, ip: Shape, oop: Shape, slot: number, pop: PopStats, prefer: string[] = []): { ipRole: string; oopRole: string } {
+  const pick = (side: 'ip' | 'oop') => {
+    const pos = (side === 'ip' ? ip : oop).slots[slot].pos;
+    let best = { id: '', z: -Infinity };
+    for (const r of rolesForSlot(ip, oop, slot, side)) {
+      const z = roleSuitabilityZ(p, r.id, pos, pop) + (prefer.includes(r.id) ? 0.5 : 0);
+      if (z > best.z) best = { id: r.id, z };
     }
     return best.id;
   };
-  return { ipRole: pick(ipPos, 'ip'), oopRole: pick(oopPos, 'oop') };
+  return { ipRole: pick('ip'), oopRole: pick('oop') };
+}
+
+/** Replace any role a slot no longer allows (shape changes, older saves) with the best allowed one. */
+export function validateRoles(t: Tactic, players: Player[], pop: PopStats): void {
+  const ip = getShape(t.ipShape, 'ip'), oop = getShape(t.oopShape, 'oop');
+  const byId = new Map(players.map((p) => [p.id, p]));
+  t.slots.forEach((s, i) => {
+    const okIp = rolesForSlot(ip, oop, i, 'ip').some((r) => r.id === s.ipRole);
+    const okOop = rolesForSlot(ip, oop, i, 'oop').some((r) => r.id === s.oopRole);
+    if (okIp && okOop) return;
+    const p = s.playerId ? byId.get(s.playerId) : undefined;
+    const best = p ? bestRolesFor(p, ip, oop, i, pop) : { ipRole: rolesForSlot(ip, oop, i, 'ip')[0].id, oopRole: rolesForSlot(ip, oop, i, 'oop')[0].id };
+    if (!okIp) s.ipRole = best.ipRole;
+    if (!okOop) s.oopRole = best.oopRole;
+  });
 }
 
 /** Bench order: the best remaining players by their best slot score in this shape. */
@@ -131,8 +147,8 @@ export function buildPresetTactic(players: Player[], style: ArchetypeName, pop: 
   const oop = getShape(setup.oop, 'oop');
   const xi = pickXi(players, ip, oop, pop, available);
   const slots: TacticSlot[] = xi.map((p, i) => {
-    if (!p) return { playerId: null, ipRole: rolesForPosition(ip.slots[i].pos, 'ip')[0].id, oopRole: rolesForPosition(oop.slots[i].pos, 'oop')[0].id };
-    return { playerId: p.id, ...bestRolesFor(p, ip.slots[i].pos, oop.slots[i].pos, pop, setup.prefer) };
+    if (!p) return { playerId: null, ipRole: rolesForSlot(ip, oop, i, 'ip')[0].id, oopRole: rolesForSlot(ip, oop, i, 'oop')[0].id };
+    return { playerId: p.id, ...bestRolesFor(p, ip, oop, i, pop, setup.prefer) };
   });
   const eng = ARCHETYPES[style];
   return {

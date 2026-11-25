@@ -85,6 +85,14 @@ export const IP_SHAPES: Shape[] = [
     id: '4-2-3-1b', name: '4-2-3-1 (back four)', phase: 'ip', family: 'back3', note: 'One wing-back drops to make a back four',
     slots: [s('GK', 50, 5), s('WBL', 10, 60), s('CB', 30, 24), s('CB', 54, 22), s('FBR', 84, 30), s('DM', 40, 40), s('DM', 60, 40), s('AM', 30, 70), s('WR', 86, 70), s('CB', 72, 26), s('ST', 50, 86)],
   },
+  {
+    id: '4-4-2', name: '4-4-2', phase: 'ip', family: 'back4', note: 'Two banks with two strikers, full-backs hold',
+    slots: [s('GK', 50, 5), s('FBL', 12, 32), s('CB', 38, 22), s('CB', 62, 22), s('FBR', 88, 32), s('CM', 40, 46), s('CM', 60, 48), s('WL', 12, 64), s('WR', 88, 64), s('ST', 42, 82), s('ST', 58, 84)],
+  },
+  {
+    id: '3-5-2', name: '3-5-2', phase: 'ip', family: 'back3', note: 'Wing-backs give the width, the right wide player becomes a second striker',
+    slots: [s('GK', 50, 5), s('WBL', 10, 60), s('CB', 30, 20), s('CB', 70, 20), s('WBR', 90, 60), s('DM', 50, 36), s('CM', 66, 50), s('CM', 34, 50), s('ST', 58, 84), s('CB', 50, 16), s('ST', 42, 82)],
+  },
 ];
 
 export function getShape(id: string, phase: 'ip' | 'oop'): Shape {

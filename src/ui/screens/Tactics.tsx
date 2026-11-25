@@ -3,9 +3,9 @@ import type { CornerRoutine, MarkingScheme, OpponentBand, Tactic } from '../../e
 import { PLAYING_TIME_LABEL, type Player } from '../../engine/players';
 import { PHASE_LABEL, type Readout } from '../../engine/readout';
 import { roleStars, slotScore } from '../../engine/ratings';
-import { getRole, rolesForPosition } from '../../engine/roles';
+import { getRole, rolesForSlot } from '../../engine/roles';
 import { getShape, ipShapesFor, OOP_SHAPES, restDefenceCount } from '../../engine/shapes';
-import { activeTactic, cloneTactic, tacticDistance } from '../../engine/tactics';
+import { activeTactic, cloneTactic, tacticDistance, validateRoles } from '../../engine/tactics';
 import { INSTRUCTION_KEYS, withDefaults, type Instructions } from '../../engine/instructions';
 import { PHASE_KEYS, type Sliders, type StartMinute } from '../../engine/types';
 import { useGame } from '../../store/game';
@@ -101,20 +101,8 @@ export function Tactics() {
   const undo = () => { if (!past.length) return; setFuture((f) => [draft, ...f]); setDraft(past[past.length - 1]); setPast((p) => p.slice(0, -1)); };
   const redo = () => { if (!future.length) return; setPast((p) => [...p, draft]); setDraft(future[0]); setFuture((f) => f.slice(1)); };
 
-  const fixRoles = (t: Tactic) => {
-    const ipS = getShape(t.ipShape, 'ip'), oopS = getShape(t.oopShape, 'oop');
-    t.slots.forEach((s, i) => {
-      const ipOk = rolesForPosition(ipS.slots[i].pos, 'ip').some((r) => r.id === s.ipRole);
-      const oopOk = rolesForPosition(oopS.slots[i].pos, 'oop').some((r) => r.id === s.oopRole);
-      const p = s.playerId ? players.get(s.playerId) : undefined;
-      const best = (pos: typeof ipS.slots[number]['pos'], side: 'ip' | 'oop') => {
-        const list = rolesForPosition(pos, side);
-        return p ? list.map((r) => ({ r, z: roleStars(p, r.id, pos, pop) })).sort((a, b) => b.z - a.z)[0].r.id : list[0].id;
-      };
-      if (!ipOk) s.ipRole = best(ipS.slots[i].pos, 'ip');
-      if (!oopOk) s.oopRole = best(oopS.slots[i].pos, 'oop');
-    });
-  };
+  // after a shape change, any role the slot no longer allows is replaced by the best allowed one
+  const fixRoles = (t: Tactic) => validateRoles(t, club.squad, pop);
   const placePlayer = (slot: number, id: string) => edit((t) => {
     const from = t.slots.findIndex((s) => s.playerId === id);
     const prev = t.slots[slot].playerId;
@@ -198,14 +186,14 @@ export function Tactics() {
                 </label>
                 <label className="field">In-possession role
                   <select value={sel.ipRole} disabled={!editable} aria-label="In-possession role" data-testid="slot-ip-role" onChange={(e) => edit((t) => { t.slots[selected].ipRole = e.target.value; })}>
-                    {rolesForPosition(ip.slots[selected].pos, 'ip').map((ro2) => ({ ro2, st: selPlayer ? roleStars(selPlayer, ro2.id, ip.slots[selected].pos, pop) : 0 })).sort((a, b) => b.st - a.st).map(({ ro2, st }) => (
+                    {rolesForSlot(ip, oop, selected, 'ip').map((ro2) => ({ ro2, st: selPlayer ? roleStars(selPlayer, ro2.id, ip.slots[selected].pos, pop) : 0 })).sort((a, b) => b.st - a.st).map(({ ro2, st }) => (
                       <option key={ro2.id} value={ro2.id}>{ro2.name} {'★'.repeat(st)}</option>
                     ))}
                   </select>
                 </label>
                 <label className="field">Out-of-possession role
                   <select value={sel.oopRole} disabled={!editable} aria-label="Out-of-possession role" data-testid="slot-oop-role" onChange={(e) => edit((t) => { t.slots[selected].oopRole = e.target.value; })}>
-                    {rolesForPosition(oop.slots[selected].pos, 'oop').map((ro2) => ({ ro2, st: selPlayer ? roleStars(selPlayer, ro2.id, oop.slots[selected].pos, pop) : 0 })).sort((a, b) => b.st - a.st).map(({ ro2, st }) => (
+                    {rolesForSlot(ip, oop, selected, 'oop').map((ro2) => ({ ro2, st: selPlayer ? roleStars(selPlayer, ro2.id, oop.slots[selected].pos, pop) : 0 })).sort((a, b) => b.st - a.st).map(({ ro2, st }) => (
                       <option key={ro2.id} value={ro2.id}>{ro2.name} {'★'.repeat(st)}</option>
                     ))}
                   </select>

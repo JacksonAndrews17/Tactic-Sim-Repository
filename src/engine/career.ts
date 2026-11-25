@@ -199,7 +199,7 @@ import {
 } from './transfers';
 import { agePairs, applyTacticChange } from './familiarity';
 import { overCap, MAX_SQUAD } from './squadRules';
-import { activeTactic, bestRolesFor, benchOrder, cloneTactic, pickXi, tacticDistance } from './tactics';
+import { activeTactic, bestRolesFor, benchOrder, cloneTactic, pickXi, tacticDistance, validateRoles } from './tactics';
 import { getShape } from './shapes';
 import { isAvailable } from './fitness';
 import { devOverall, type Position } from './players';
@@ -235,6 +235,7 @@ export function repairTactic(club: Club, t: Tactic, pop: Norm['pop']): void {
   const keep = t.bench.filter((id) => ids.has(id) && !used.has(id));
   const fresh = benchOrder(club.squad, xi, ip, oop, pop).filter((id) => !keep.includes(id));
   t.bench = [...keep, ...fresh].slice(0, 10);
+  validateRoles(t, club.squad, pop);
 }
 
 /** The January window happens instantly at the checkpoint: fewer, smaller moves than summer. */

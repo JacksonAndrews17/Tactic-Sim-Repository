@@ -50,7 +50,7 @@ export function refreshAiTactic(club: Club, pop: PopStats): void {
   const oop = getShape(t.oopShape, 'oop');
   const xi = pickXi(club.squad, ip, oop, pop, isAvailable);
   const prefer = ARCHETYPE_SETUP[club.style].prefer;
-  t.slots = xi.map((p, i) => (p ? { playerId: p.id, ...bestRolesFor(p, ip.slots[i].pos, oop.slots[i].pos, pop, prefer) } : t.slots[i]));
+  t.slots = xi.map((p, i) => (p ? { playerId: p.id, ...bestRolesFor(p, ip, oop, i, pop, prefer) } : t.slots[i]));
   t.bench = benchOrder(club.squad, xi, ip, oop, pop);
   applyRoles(club, defaultRoles(club, pop));
 }

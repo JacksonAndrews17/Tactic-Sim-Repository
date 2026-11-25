@@ -153,3 +153,20 @@ All eight are in the engine, the AI, the readout, the tactics screen and the tes
 **Measurement corrections** (tolerances unchanged):
 - Transfer volumes are now counted the way docs/04 section 6 defines them: first-team-relevant moves (a player in the favourite XI or the first seven substitutes), with all moves printed alongside.
 - Club persistence is now measured from season results, as the real 0.85 / 0.30 was (each season's fitted strength includes a season of luck, about 0.22 net strength). Measured that way the game gives 0.83 / 0.32 before this retune; squad quality alone persists at about 0.98, which the first version of the test compared against the results-based target by mistake.
+
+## D17. Role options by slot and shape (PR 1, requested)
+
+Role options were chosen only by a slot's position in that phase, so a full-back stepping into midfield made every midfielder an "inverted full-back" option, and several roles were offered in positions where they make no sense. Options now come from `rolesForSlot(ip, oop, slot, side)`:
+- Channel forward: strikers only (not wingers). Inside forward and wide playmaker: wide slots only (not the central attacking midfielder). False nine: strikers only.
+- Tracking wide player: wide players and wing-backs only (not central midfielders).
+- Inverted full-back: only the two full-back lanes (slots 1 and 4), including when that lane is a DM in possession; never a real midfielder.
+- Shadow striker: attacking midfielders only, "plays off the striker and arrives in the box". New Second striker: a striker in a shape with two strikers.
+- Overlapping centre-back: only the outside centre-backs of a three-man centre-back line.
+- A lone striker out of possession "Stays high (counter outlet)"; "Wide outlet (stays high)" is for wide players.
+- New in-possession shapes with two strikers, since none existed: 4-4-2 (back four) and 3-5-2 (back three, the right wide player becomes the second striker).
+
+No role was removed, and attribute weights are unchanged. A role a slot no longer allows is replaced by the best allowed one (on load, after squad changes and after shape edits). Position-level suitability (stars, XI picking) ignores the shape-conditional roles.
+
+**Effect, computed exactly rather than simulated** (every club of a generated league x every preset, ratings with the new and the v1 role rules): 18.5% of AI role assignments change, the mean phase rating moves by at most 0.007 rating units for any style (about 0.5 points a season by 67 points per rating unit) and by at most 0.016 for any club. The template league used by the calibration labs does not use roles, so it is unaffected. The calibration suite was not re-run.
+
+**Selection fix found on the way:** a favourite resting for rotation could first be picked to cover another slot and then, if no replacement was good enough for his own slot, be put back in it, starting twice. He now cannot be used twice.
