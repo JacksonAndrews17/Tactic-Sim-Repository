@@ -1,6 +1,6 @@
 /** Career store: the latest career snapshot from the engine worker, plus the actions that change it. */
 import { create } from 'zustand';
-import type { BoardPickChoice } from '../engine/career';
+import type { BoardPickChoice, LoanChoice } from '../engine/career';
 import type { Career, OpponentBand, Tactic, Tier } from '../engine/model';
 import type { PlayingTimeRole } from '../engine/players';
 import { engine } from '../worker/client';
@@ -21,6 +21,7 @@ interface GameState {
   startSummer: () => Promise<Career | null>;
   boardPick: (id: string, choice: BoardPickChoice) => Promise<Career | null>;
   release: (ids: string[], loan: boolean) => Promise<Career | null>;
+  loanDecision: (playerId: string, choice: LoanChoice) => Promise<Career | null>;
   promote: (id: string) => Promise<Career | null>;
   nextSeason: () => Promise<Career | null>;
   updateTactic: (t: Tactic) => Promise<Career | null>;
@@ -62,6 +63,7 @@ export const useGame = create<GameState>((set, get) => ({
   startSummer: () => get().run({ type: 'startSummer' }, 'Summer'),
   boardPick: (id, choice) => get().run({ type: 'boardPick', id, choice }, 'Board pick'),
   release: (ids, loan) => get().run({ type: 'release', ids, loan }, 'Releasing'),
+  loanDecision: (playerId, choice) => get().run({ type: 'loanDecision', playerId, choice }, choice === 'return' ? 'Bringing him back' : choice === 'loan' ? 'Loaning him out' : 'Releasing'),
   promote: (id) => get().run({ type: 'promote', id }, 'Promoting'),
   nextSeason: () => get().run({ type: 'nextSeason' }, 'Starting the next season'),
   updateTactic: (tactic) => get().run({ type: 'updateTactic', tactic }, 'Saving tactic'),

@@ -323,6 +323,12 @@ export function developmentTick(c: Career, matchday: boolean, matchesSoFar: numb
     }
     for (const p of club.academy) devTick(p, { share: 0.15, rating: 6.75, suitedRole: false, matchday, coaching: coaching * (c.effects.youthInvestmentSeasons > 0 && club.human ? 1.1 : 1) }, rng);
   }
+  // your players out on loan play regular football elsewhere and age like everyone else (D21);
+  // their own stream, so nobody else's development changes
+  if (c.loansOut?.length) {
+    const rng = Rng.derive(c.seed, 's', c.season, 'dev', label, 'loans');
+    for (const l of c.loansOut) devTick(l.player, { share: 0.6, rating: 6.75, suitedRole: false, matchday, coaching: 1 }, rng);
+  }
 }
 
 
