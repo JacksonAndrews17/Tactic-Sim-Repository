@@ -15,6 +15,7 @@ import { ATTR_KEYS, isGoalkeeper, positionFactor } from './players';
 import { PARAMS, TEMPLATE } from './params';
 import type { Rng } from './rng';
 import { ALL_ROLES, GENERIC, IP_PHASES, SHAPE_WEIGHT, getRole, rolesForPosition, type AttrWeights, type RoleDef } from './roles';
+import { geoSlotFactor, type SlotGeo, type TacticGeometry } from './positions';
 import { restDefenceCount, type Shape } from './shapes';
 import type { PhaseKey, PhaseRatings } from './types';
 import { PHASE_KEYS } from './types';
@@ -27,6 +28,8 @@ export interface XiEntry {
   oopRole: string;
   /** Override condition (defaults to the player's current condition). */
   condition?: number;
+  /** Slot geometry of a tactic with custom positions (positions.ts); absent at the presets. */
+  geo?: SlotGeo;
 }
 
 export interface SetPieceSetup {
@@ -152,13 +155,13 @@ export function teamPhaseValues(xi: XiEntry[], sp: SetPieceSetup, pop: PopStats,
   for (const k of PHASE_KEYS) { num[k] = 0; den[k] = 0; }
   xi.forEach((e, idx) => {
     const p = e.player;
-    const f = slotFactor(p, e.ipPos, e.oopPos);
+    const f = e.geo ? geoSlotFactor(p, e.geo) : slotFactor(p, e.ipPos, e.oopPos);
     const roles = [getRole(e.ipRole), getRole(e.oopRole)];
     const nz = noise ? noise[idx] : 0;
     for (const ph of PHASE_KEYS) {
       if (ph === 'SP') continue;
       const pos = IP_PHASES.includes(ph) ? e.ipPos : e.oopPos;
-      const sw = SHAPE_WEIGHT[ph][pos] ?? 0;
+      const sw = e.geo ? e.geo.w[ph] : SHAPE_WEIGHT[ph][pos] ?? 0;
       if (sw <= 0) continue;
       let any = false;
       for (const r of roles) {
@@ -200,10 +203,16 @@ export function conditionPenalty(xi: XiEntry[]): number {
   return s / 11;
 }
 
-/** Rest-defence count from the IP shape: more bodies back trades rest defence for attacking presence. */
-export function shapeModifiers(ip: Shape): Partial<PhaseRatings> {
-  const r = restDefenceCount(ip) - 3;
-  return { RD: 0.05 * r, CR: -0.03 * r, PG: -0.02 * r };
+/**
+ * Rest-defence count from the IP shape: more bodies back trades rest defence for attacking presence.
+ * A tactic's geometry (positions.ts) also carries the coverage penalty of custom positions.
+ */
+export function shapeModifiers(shape: Shape | TacticGeometry): Partial<PhaseRatings> {
+  const geo = 'custom' in shape ? shape : null;
+  const r = (geo ? geo.restDefence : restDefenceCount(shape as Shape)) - 3;
+  const out: Partial<PhaseRatings> = { RD: 0.05 * r, CR: -0.03 * r, PG: -0.02 * r };
+  if (geo?.penalty) for (const k of PHASE_KEYS) if (geo.penalty[k] > 0) out[k] = (out[k] ?? 0) - geo.penalty[k];
+  return out;
 }
 
 /** Per-player match form noise (consistency and morale only change variance, never the mean). */
@@ -214,7 +223,8 @@ export function formNoise(xi: XiEntry[], rng: Rng): number[] {
   });
 }
 
-export function phaseRatings(xi: XiEntry[], sp: SetPieceSetup, ip: Shape, norm: Normalisation & { pop: PopStats }, noise?: number[]): PhaseRatings {
+/** Phase ratings of an XI. `ip` is the in-possession shape, or the tactic's geometry (tacticGeometry) for custom positions. */
+export function phaseRatings(xi: XiEntry[], sp: SetPieceSetup, ip: Shape | TacticGeometry, norm: Normalisation & { pop: PopStats }, noise?: number[]): PhaseRatings {
   const t = teamPhaseValues(xi, sp, norm.pop, noise);
   const mods = shapeModifiers(ip);
   const pen = conditionPenalty(xi);

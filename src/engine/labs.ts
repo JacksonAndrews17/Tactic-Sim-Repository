@@ -99,14 +99,19 @@ export interface SeasonEval {
   xgAgainst: number;
   lead70HoldRate: number;
   lateXgaPerMatch: number;
+  /** Season points of each replay (only with `perRep`), for paired standard errors under common random numbers. */
+  perRep?: Float64Array;
 }
 
 /**
  * Expected points of `me` over 38 games, replacing league[replaceIdx]. Per-game paths override
- * familiarity, chemistry or tactic (January lab).
+ * familiarity, chemistry or tactic (January lab). `crn`: every (fixture, replay) match gets its own
+ * stream derived from the seed, so two calls that differ only slightly stay paired match by match
+ * (common random numbers); without it one stream runs through the whole season, as every
+ * calibration test uses it.
  */
 export function seasonPoints(me: EngineTeam, league: EngineTeam[], opts: {
-  reps?: number; seed?: string; replaceIdx?: number; famPath?: number[]; chemPath?: number[]; tacticPath?: EngineTactic[]; p?: EngineParams; detail?: boolean;
+  reps?: number; seed?: string; replaceIdx?: number; famPath?: number[]; chemPath?: number[]; tacticPath?: EngineTactic[]; p?: EngineParams; detail?: boolean; perRep?: boolean; crn?: boolean;
 } = {}): SeasonEval {
   const reps = opts.reps ?? 600;
   const replace = opts.replaceIdx ?? 9;
@@ -124,7 +129,8 @@ export function seasonPoints(me: EngineTeam, league: EngineTeam[], opts: {
       tactic: opts.tacticPath ? opts.tacticPath[gi] : me.tactic,
     };
     for (let r = 0; r < reps; r++) {
-      const m = home ? simulateMatch(t, o, rng, p, { detail: opts.detail }) : simulateMatch(o, t, rng, p, { detail: opts.detail });
+      const mr = opts.crn ? Rng.derive(opts.seed ?? 'season', gi, r) : rng;
+      const m = home ? simulateMatch(t, o, mr, p, { detail: opts.detail }) : simulateMatch(o, t, mr, p, { detail: opts.detail });
       const i = home ? 0 : 1;
       const mine = m.goals[i], theirs = m.goals[1 - i];
       const res = mine > theirs ? 3 : mine === theirs ? 1 : 0;
@@ -147,6 +153,7 @@ export function seasonPoints(me: EngineTeam, league: EngineTeam[], opts: {
     xgAgainst: xgA / (reps * 38),
     lead70HoldRate: led > 0 ? ledWon / led : 0,
     lateXgaPerMatch: lateXga / (reps * 38),
+    ...(opts.perRep ? { perRep: pts } : {}),
   };
 }
 

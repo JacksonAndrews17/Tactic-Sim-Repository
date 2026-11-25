@@ -77,15 +77,16 @@ export class EngineHost {
         if (i < 0) throw new Error('Unknown tactic');
         const before = club.tactics[i];
         const free = c.phase === 'preseason' || c.phase === 'summer';
-        if (!free && tacticDistance(before, op.tactic) > 0) throw new Error('In-season tactic changes go through the January change cost');
-        club.tactics[i] = cloneTactic(op.tactic);
+        const next = normaliseTactic(cloneTactic(op.tactic));
+        if (!free && tacticDistance(before, next) > 0) throw new Error('In-season tactic changes go through the January change cost');
+        club.tactics[i] = next;
         if (free) preseasonDrill(club);
         return c;
       }
       case 'confirmJanuaryTactic': {
         const c = this.need();
         if (c.phase !== 'january') throw new Error('Tactic changes with a familiarity cost happen in January');
-        confirmJanuaryTactic(c, op.tactic);
+        confirmJanuaryTactic(c, normaliseTactic(cloneTactic(op.tactic)));
         return c;
       }
       case 'setRole': {

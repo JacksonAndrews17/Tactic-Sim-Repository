@@ -7,7 +7,7 @@ import type { Club, Tactic } from './model';
 import { POSITION_GROUP, ROLE_START_BAND, ROTATION, isGoalkeeper, type Player, type PlayingTimeRole } from './players';
 import { slotScore, type PopStats, type XiEntry } from './ratings';
 import type { Rng } from './rng';
-import { getShape } from './shapes';
+import { tacticGeometry } from './positions';
 import { MATCHDAY_SUBS, MAX_SUBSTITUTIONS } from './squadRules';
 import { isAvailable } from './fitness';
 
@@ -75,8 +75,8 @@ export function restChance(p: Player, importance: number, restDays: number, roun
 
 export function selectTeam(club: Club, tactic: Tactic, ctx: SelectionContext): MatchSelection {
   const byId = new Map(club.squad.map((p) => [p.id, p]));
-  const ip = getShape(tactic.ipShape, 'ip');
-  const oop = getShape(tactic.oopShape, 'oop');
+  const geo = tacticGeometry(tactic);
+  const { ip, oop } = geo;
   const benchPref = new Map(tactic.bench.map((id, i) => [id, i]));
   const used = new Set<string>();
   const xi: (Player | null)[] = new Array(11).fill(null);
@@ -138,6 +138,7 @@ export function selectTeam(club: Club, tactic: Tactic, ctx: SelectionContext): M
   const xiFilled = xi.map((p, i) => p ?? club.squad.find((q) => !used.has(q.id)) ?? club.squad[i]);
   const entries: XiEntry[] = xiFilled.map((p, i) => ({
     player: p, ipPos: ip.slots[i].pos, oopPos: oop.slots[i].pos, ipRole: tactic.slots[i].ipRole, oopRole: tactic.slots[i].oopRole, condition: p.condition,
+    ...(geo.slots ? { geo: geo.slots[i] } : {}),
   }));
 
   // substitutions: the most tired outfield starters, like for like, in three windows

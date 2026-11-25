@@ -105,9 +105,21 @@ export function ipShapesFor(oopId: string): Shape[] {
   return IP_SHAPES.filter((x) => x.family === fam);
 }
 
-/** Rest defence: outfield players behind the ball in possession (IP depth 32 or less). Range 2 to 4. */
+/** Outfield bodies behind the ball in possession, continuous: each counts clamp((35 - y) / 3, 0, 1). */
+export function restDefenceBodies(ip: Shape): number {
+  let s = 0;
+  for (let i = 1; i < ip.slots.length; i++) s += Math.min(1, Math.max(0, (35 - ip.slots[i].y) / 3));
+  return s;
+}
+
+/**
+ * Rest defence: outfield players behind the ball in possession (docs/DEVIATIONS.md D18), continuous
+ * and within the docs' range of 2 to 4 (docs/02 section 2). No preset has a depth between 32 and 35
+ * and every preset has 2 to 4 behind the ball, so at every preset this is exactly the number of
+ * outfield players at depth 32 or less.
+ */
 export function restDefenceCount(ip: Shape): number {
-  return ip.slots.slice(1).filter((sl) => sl.y <= 32).length;
+  return Math.min(4, Math.max(2, restDefenceBodies(ip)));
 }
 
 /** Neighbour pairs (canonical slot indices) for chemistry: centre-backs, full-back and winger, midfield, front line. */

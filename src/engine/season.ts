@@ -17,7 +17,7 @@ import { formNoise, phaseRatings, roleStars, type XiEntry } from './ratings';
 import { Rng } from './rng';
 import { selectTeam, minutesPlayed, type MatchSelection, type PlannedSub } from './selection';
 import { tacticalLoad, sliderArray } from './situational';
-import { getShape } from './shapes';
+import { tacticGeometry, tacticShapes } from './positions';
 import { activeTactic, toEngineTactic } from './tactics';
 import type { EngineTeam, SituationalSubs, TeamMatchStats } from './types';
 import { COEFS, instructionFit } from './instructions';
@@ -94,7 +94,7 @@ export function applySituationalSubs(sel: MatchSelection, events: { minute: numb
 /** Bench gap for the planned substitutions (rating units per substitute). */
 export function plannedBenchGap(entries: XiEntry[], subs: PlannedSub[], t: Tactic, norm: Norm): number {
   if (!subs.length) return 0.35;
-  const ip = getShape(t.ipShape, 'ip');
+  const ip = tacticGeometry(t);
   const before = meanRating(phaseRatings(entries, t.setPieces, ip, norm));
   // the starters' late tiredness is the engine's fatigue term; the gap is about quality only
   const swapped = entries.map((e) => ({ ...e }));
@@ -130,7 +130,7 @@ export function boostOf(c: Career, club: Club): number {
 function buildEngineTeam(c: Career, club: Club, sel: MatchSelection, rng: Rng): { team: EngineTeam; lineup: Lineup } {
   const norm = normOf(c);
   const t = sel.tactic;
-  const ip = getShape(t.ipShape, 'ip');
+  const ip = tacticGeometry(t);
   const noise = formNoise(sel.entries, rng);
   const ratings = phaseRatings(sel.entries, t.setPieces, ip, norm, noise);
   const fam = teamFamiliarity(sel.xi, t.id);
@@ -313,7 +313,7 @@ export function developmentTick(c: Career, matchday: boolean, matchesSoFar: numb
     const rng = Rng.derive(c.seed, 's', c.season, 'dev', label, club.id);
     const coaching = club.human && c.effects.eliteCoaching ? 1.15 : 1;
     const t = activeTactic(club);
-    const oop = getShape(t.oopShape, 'oop');
+    const { oop } = tacticShapes(t);
     const slotOf = new Map(t.slots.map((s, i) => [s.playerId, i]));
     for (const p of club.squad) {
       const i = slotOf.get(p.id);

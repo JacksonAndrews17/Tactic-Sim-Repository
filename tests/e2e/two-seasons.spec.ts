@@ -2,7 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 
 /**
  * Phase F gate: two full seasons through the real UI, including a January tactic change (with its
- * familiarity cost) and a summer board pick, with no dev tools.
+ * familiarity cost), a player dragged to a custom position (sandbox positions) and a summer board
+ * pick, with no dev tools.
  */
 
 async function primary(page: Page, label: RegExp) {
@@ -57,6 +58,15 @@ test('two full seasons with a January change and a summer board pick', async ({ 
   await page.getByRole('button', { name: 'Tactics', exact: true }).click();
   await expect(page.getByTestId('readout')).toBeVisible({ timeout: 30_000 });
   await changeRange(page, 'situation-lead', '-100', '-50');
+  // sandbox positions: drag a centre-back into midfield on the in-possession pitch
+  const chip = page.getByTestId('pitch-ip').getByTestId('slot-3');
+  await chip.scrollIntoViewIfNeeded();
+  const box = (await chip.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  for (let i = 1; i <= 8; i++) await page.mouse.move(box.x + box.width / 2 - 2 * i, box.y + box.height / 2 - 10 * i);
+  await page.mouse.up();
+  await expect(page.getByTestId('custom-positions')).toContainText('1 moved in possession');
   await page.getByTestId('save-tactic').click();
   await expect(page.getByTestId('save-tactic')).toBeDisabled({ timeout: 30_000 });
 

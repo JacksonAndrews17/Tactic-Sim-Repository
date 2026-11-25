@@ -109,6 +109,7 @@ const avg = (ps: Player[], keys: (keyof Player['attrs'])[]): number =>
  * attribute point is 0.033 rating units (about the size of the engine's phase-profile tilts).
  */
 export function instructionFit(xi: XiEntry[]): InstructionFit {
+  if (xi.some((e) => e.geo)) return placedInstructionFit(xi);
   const out = xi.filter((e) => e.oopPos !== 'GK');
   const outfield = out.map((e) => e.player);
   const all = Object.keys(outfield[0]?.attrs ?? {}).filter((k) => !['handling', 'reflexes', 'oneOnOnes', 'aerialReach', 'distribution', 'sweeping'].includes(k)) as (keyof Player['attrs'])[];
@@ -131,5 +132,53 @@ export function instructionFit(xi: XiEntry[]): InstructionFit {
     tackling: z(avg(outfield, ['tackling', 'aggression'])),
     wideWork: z(avg(at([1, 4, 7, 8]), ['workRate', 'teamwork'])),
     concentration: z(avg(cbs, ['concentration', 'anticipation'])),
+  };
+}
+
+/** Weighted mean of a composite over the entries with weight > 0 (NaN when none). */
+function wavg(xi: XiEntry[], w: (e: XiEntry) => number, keys: (keyof Player['attrs'])[]): number {
+  let s = 0, tw = 0;
+  for (const e of xi) {
+    const wi = w(e);
+    if (wi === 0) continue;
+    s += wi * (keys.reduce((t, k) => t + e.player.attrs[k], 0) / keys.length);
+    tw += wi;
+  }
+  return tw > 0 ? s / tw : NaN;
+}
+
+/**
+ * The fit profile with custom positions (positions.ts): the flank, attacker and centre-back sets
+ * are memberships instead of slot indices and labels (flanks by x: attacking in possession,
+ * defending out of possession). At preset coordinates every membership is 0 or 1 and this equals
+ * instructionFit exactly.
+ */
+function placedInstructionFit(xi: XiEntry[]): InstructionFit {
+  const out = xi.filter((e) => e.oopPos !== 'GK');
+  const outfield = out.map((e) => e.player);
+  const all = Object.keys(outfield[0]?.attrs ?? {}).filter((k) => !['handling', 'reflexes', 'oneOnOnes', 'aerialReach', 'distribution', 'sweeping'].includes(k)) as (keyof Player['attrs'])[];
+  const base = avg(outfield, all);
+  const z = (v: number) => (Number.isFinite(v) && Number.isFinite(base) ? Math.max(-0.3, Math.min(0.3, ((v - base) / 3) * 0.1)) : 0);
+  const gk = xi.find((e) => e.oopPos === 'GK')?.player;
+  const ind = (set: number[]) => (e: XiEntry) => (set.includes(xi.indexOf(e)) ? 1 : 0);
+  const of = (g: (e: XiEntry) => number, fallback: (e: XiEntry) => number) => (e: XiEntry) => (e.geo ? g(e) : fallback(e));
+  const cb = of((e) => e.geo!.oop.cb, (e) => (e.oopPos === 'CB' ? 1 : 0));
+  const attW = of((e) => e.geo!.ip.att, ind([6, 7, 8, 9, 10]));
+  const lA = of((e) => e.geo!.ip.left, ind([1, 7])), rA = of((e) => e.geo!.ip.right, ind([4, 8]));
+  const lD = of((e) => e.geo!.oop.left, ind([1, 7])), rD = of((e) => e.geo!.oop.right, ind([4, 8]));
+  const wide = of((e) => e.geo!.oop.left + e.geo!.oop.right, ind([1, 4, 7, 8]));
+  const buildUp = 0.4 * (gk ? gk.attrs.distribution : base) + 0.6 * wavg(xi, cb, ['passing', 'composure', 'firstTouch']);
+  const shoot = wavg(xi, attW, ['longShots']) - wavg(xi, attW, ['finishing']);
+  return {
+    buildUp: z(buildUp),
+    flair: z(wavg(xi, attW, ['dribbling', 'vision', 'decisions'])),
+    shooting: Number.isFinite(shoot) ? Math.max(-0.3, Math.min(0.3, (shoot / 3) * 0.1)) : 0,
+    leftAtt: z(wavg(xi, lA, ['crossing', 'dribbling', 'pace', 'offTheBall'])),
+    rightAtt: z(wavg(xi, rA, ['crossing', 'dribbling', 'pace', 'offTheBall'])),
+    leftDef: z(wavg(xi, lD, ['tackling', 'marking', 'positioning', 'workRate', 'pace'])),
+    rightDef: z(wavg(xi, rD, ['tackling', 'marking', 'positioning', 'workRate', 'pace'])),
+    tackling: z(avg(outfield, ['tackling', 'aggression'])),
+    wideWork: z(wavg(xi, wide, ['workRate', 'teamwork'])),
+    concentration: z(wavg(xi, cb, ['concentration', 'anticipation'])),
   };
 }

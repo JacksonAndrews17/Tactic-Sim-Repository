@@ -11,7 +11,7 @@ import type { Club, Tactic } from './model';
 import { ATTR_LABEL, type Player } from './players';
 import { PARAMS } from './params';
 import { phaseRatings, slotFactor } from './ratings';
-import { getShape, restDefenceCount } from './shapes';
+import { COVERAGE_TERMS, tacticGeometry } from './positions';
 import { modeInstability, PROTECT_TARGET, PUSH_TARGET, sliderArray, tacticalLoad } from './situational';
 import { tacticDistance, xiEntries } from './tactics';
 import type { PhaseKey, PhaseRatings, Sliders } from './types';
@@ -34,9 +34,18 @@ export interface SituationLine {
   verdict: 'helps' | 'hurts' | 'neutral';
 }
 
+/** A phase whose custom positions leave its zone thinner than any preset does (the coverage penalty's term). */
+export interface CoverageGap {
+  phase: PhaseKey;
+  /** Shortfall in average slots against the anchor preset: (T_k - D_k) / wbar_k. */
+  short: number;
+}
+
 export interface Readout {
   ratings: PhaseRatings;
   restDefence: number;
+  /** Coverage shortfalls of custom positions (empty at the presets). */
+  coverage: CoverageGap[];
   flags: RiskFlag[];
   load: number;
   loadCost: number; // approximate points a season through fatigue
@@ -88,8 +97,11 @@ export function riskFlags(t: Tactic, xi: ReturnType<typeof xiEntries>, r: PhaseR
   if (s.width < 0.35) flags.push({ level: 'info', text: 'Narrow attacks struggle against a deep block; they help progression through the middle.' });
   if (s.counterpress > 0.65 && pr.PR < -0.03) flags.push({ level: 'warn', text: 'Counter-pressing without the pressers: when it is bypassed, counters get more dangerous.' });
   if (s.line < 0.35 && pr.BX + pr.MB < -0.04) flags.push({ level: 'warn', text: 'A deep block only works if the box defenders and midfield screen are good. This eleven is weaker there than elsewhere.' });
-  const rd = restDefenceCount(getShape(t.ipShape, 'ip'));
-  if (rd <= 2 && pr.RD < 0) flags.push({ level: 'warn', text: `Only ${rd} behind the ball in possession and a thin rest defence: you will be countered.` });
+  const rd = tacticGeometry(t).restDefence;
+  if (rd <= 2 && pr.RD < 0) flags.push({ level: 'warn', text: `Only ${fmtCount(rd)} behind the ball in possession and a thin rest defence: you will be countered.` });
+  for (const g of coverageGaps(t)) {
+    flags.push({ level: g.short >= 0.5 ? 'warn' : 'info', text: `${PHASE_LABEL[g.phase]} is thinly covered: your positions leave about ${fmtCount(g.short)} players' worth of that zone empty compared with your preset shape.` });
+  }
   for (const e of xi) {
     const f = slotFactor(e.player, e.ipPos, e.oopPos);
     if (f < 0.88) flags.push({ level: 'info', text: `${e.player.name} is out of position at ${e.oopPos}${e.ipPos !== e.oopPos ? ` / ${e.ipPos}` : ''}.` });
@@ -190,17 +202,31 @@ export function situationLines(t: Tactic, r: PhaseRatings): SituationLine[] {
   return lines;
 }
 
+/** Whole numbers as they are, anything else to one decimal. */
+export function fmtCount(x: number): string {
+  return Math.abs(x - Math.round(x)) < 1e-9 ? String(Math.round(x)) : x.toFixed(1);
+}
+
+/** Coverage shortfalls of a tactic's custom positions, largest first (none at the presets). */
+export function coverageGaps(t: Tactic): CoverageGap[] {
+  const g = tacticGeometry(t);
+  if (!g.coverage || !g.penalty || !g.threshold) return [];
+  const { wbar } = COVERAGE_TERMS;
+  return PHASE_KEYS.filter((k) => g.penalty![k] > 0).map((k) => ({ phase: k, short: (g.threshold![k] - g.coverage![k]) / wbar[k] })).sort((a, b) => b.short - a.short);
+}
+
 export function buildReadout(club: Club, t: Tactic, norm: Norm, saved?: Tactic): Readout {
   const byId = new Map(club.squad.map((p) => [p.id, p]));
   const xi = xiEntries(t, byId);
-  const ip = getShape(t.ipShape, 'ip');
+  const ip = tacticGeometry(t);
   const ratings = xi.length ? phaseRatings(xi.map((e) => ({ ...e, condition: 100 })), t.setPieces, ip, norm) : (Object.fromEntries(PHASE_KEYS.map((k) => [k, -1])) as PhaseRatings);
   const players = xi.map((e) => e.player);
   const stamina = avgAttr(players, 'stamina');
   const load = tacticalLoad(sliderArray(t.sliders));
   const out: Readout = {
     ratings,
-    restDefence: restDefenceCount(ip),
+    restDefence: ip.restDefence,
+    coverage: coverageGaps(t),
     flags: riskFlags(t, xi, ratings, stamina),
     load,
     loadCost: 5.5 * load,

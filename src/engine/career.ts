@@ -200,7 +200,7 @@ import {
 import { agePairs, applyTacticChange } from './familiarity';
 import { overCap, MAX_SQUAD } from './squadRules';
 import { activeTactic, bestRolesFor, benchOrder, cloneTactic, pickXi, tacticDistance, validateRoles } from './tactics';
-import { getShape } from './shapes';
+import { tacticShapes } from './positions';
 import { isAvailable } from './fitness';
 import { devOverall, type Position } from './players';
 import type { Tactic, TransferMove } from './model';
@@ -221,7 +221,7 @@ function notify(c: Career, text: string, kind: 'info' | 'transfer' | 'board' | '
 /** Remove departed players from a tactic and fill the holes with the best available players. */
 export function repairTactic(club: Club, t: Tactic, pop: Norm['pop']): void {
   const ids = new Set(club.squad.map((p) => p.id));
-  const ip = getShape(t.ipShape, 'ip'), oop = getShape(t.oopShape, 'oop');
+  const { ip, oop } = tacticShapes(t);
   const used = new Set(t.slots.map((s) => s.playerId).filter((id): id is string => !!id && ids.has(id)));
   t.slots.forEach((s, i) => {
     if (s.playerId && ids.has(s.playerId)) return;
