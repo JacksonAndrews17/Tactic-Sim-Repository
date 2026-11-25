@@ -73,7 +73,7 @@ function Results({ career }: { career: Career }) {
   const pace = career.pace.map((p) => ({ round: p.round, Points: p.points, Par: Number(p.par.toFixed(1)), 'Expected points from chances': Number(p.xPoints.toFixed(1)) }));
   if (!rows.length) return <Card><span className="muted">No results yet. Simulate to January from the top bar.</span></Card>;
   return (
-    <div className="grid" style={{ gridTemplateColumns: 'minmax(0, 1.3fr) minmax(0, 1fr)' }}>
+    <div className="grid season-grid">
       <Card title="Results">
         <table className="data" aria-label="Results">
           <thead><tr><th className="num">MD</th><th>Opponent</th><th /><th className="num">Score</th><th className="num">xG</th><th>Verdict</th></tr></thead>

@@ -41,7 +41,7 @@ export function NewCareer() {
   return (
     <div className="content" style={{ maxWidth: 760, margin: '40px auto' }}>
       <div>
-        <h1>Tactic Simulator</h1>
+        <div className="row"><h1>Tactic Simulator</h1><span style={{ flex: 1 }} /><button type="button" className="btn ghost small" onClick={() => go('home')}>What is this?</button></div>
         <p className="ink2">A random squad, two shapes, in-game situations, and a board that judges you against what your squad should achieve.</p>
       </div>
       <section className="card stack">
@@ -68,7 +68,7 @@ export function NewCareer() {
       {saves.length > 0 && (
         <section className="card stack">
           <h2>Continue</h2>
-          <table className="data">
+          <div className="table-wrap"><table className="data">
             <thead><tr><th>Save</th><th>Club</th><th>Season</th><th>Phase</th><th>Seed</th><th>Saved</th><th /></tr></thead>
             <tbody>
               {saves.map((s) => (
@@ -82,7 +82,7 @@ export function NewCareer() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         </section>
       )}
     </div>

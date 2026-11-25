@@ -1,4 +1,4 @@
-import { useRef, useState, type DragEvent, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent, type PointerEvent } from 'react';
 import type { Tactic } from '../../engine/model';
 import type { Player } from '../../engine/players';
 import { getShape, type Shape } from '../../engine/shapes';
@@ -39,6 +39,15 @@ function PitchSvg({ shape, anchor, side, other, mix, label, ...p }: Props & { sh
   const suppressClick = useRef(false);
   const [live, setLive] = useState<{ slot: number; p: Point } | null>(null);
   const movable = !!side && !!p.onMove && !p.readOnly;
+  // touch: only a drag that starts on a player stops the page scrolling (the chips carry
+  // touch-action none); a swipe anywhere else on the pitch scrolls as usual
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg || !movable) return;
+    const hold = (e: TouchEvent) => { if (drag.current) e.preventDefault(); };
+    svg.addEventListener('touchmove', hold, { passive: false });
+    return () => svg.removeEventListener('touchmove', hold);
+  }, [movable]);
 
   const pos = (i: number): Point => {
     if (live && live.slot === i) return live.p;
@@ -97,7 +106,7 @@ function PitchSvg({ shape, anchor, side, other, mix, label, ...p }: Props & { sh
   };
   return (
     <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} width="100%" role="group" aria-label={label} data-testid={side ? `pitch-${side}` : 'pitch-combined'}
-      style={{ display: 'block', maxHeight: 520, touchAction: movable ? 'none' : undefined }} onPointerMove={onPMove} onPointerUp={onUp} onPointerCancel={() => { const d = drag.current; drag.current = null; if (d?.moved && live) p.onMove!(side!, d.slot, live.p, 'drop'); setLive(null); }}>
+      style={{ display: 'block', maxHeight: 520 }} onPointerMove={onPMove} onPointerUp={onUp} onPointerCancel={() => { const d = drag.current; drag.current = null; if (d?.moved && live) p.onMove!(side!, d.slot, live.p, 'drop'); setLive(null); }}>
       <rect x="4" y="4" width={W - 8} height={H - 8} fill="none" stroke="var(--pitch-line)" strokeWidth="1.5" />
       <line x1="4" y1={H / 2} x2={W - 4} y2={H / 2} stroke="var(--pitch-line)" />
       <circle cx={W / 2} cy={H / 2} r="38" fill="none" stroke="var(--pitch-line)" />
