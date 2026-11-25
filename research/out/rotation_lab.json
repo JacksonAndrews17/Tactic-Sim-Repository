@@ -1,0 +1,60 @@
+{
+  "load_neutral": 0.0,
+  "load_press": 0.45000000000000007,
+  "results": {
+    "never rotate (all Star player), neutral load": {
+      "points": 47.513,
+      "se": 0.039,
+      "match_injuries": 19.012,
+      "avg_xi_condition": 91.376,
+      "starter_start_share": 0.883,
+      "backup_start_share": 0.109,
+      "emergency_start_share": 0.008
+    },
+    "role-based (2 Star, 4 Important, 5 Regular starter), neutral load": {
+      "points": 47.305,
+      "se": 0.037,
+      "match_injuries": 17.997,
+      "avg_xi_condition": 94.781,
+      "starter_start_share": 0.829,
+      "backup_start_share": 0.16,
+      "emergency_start_share": 0.011
+    },
+    "heavy rotation (all Squad player), neutral load": {
+      "points": 45.171,
+      "se": 0.034,
+      "match_injuries": 17.875,
+      "avg_xi_condition": 97.673,
+      "starter_start_share": 0.677,
+      "backup_start_share": 0.305,
+      "emergency_start_share": 0.018
+    },
+    "never rotate (all Star player), high-press load": {
+      "points": 44.956,
+      "se": 0.042,
+      "match_injuries": 20.545,
+      "avg_xi_condition": 85.322,
+      "starter_start_share": 0.834,
+      "backup_start_share": 0.152,
+      "emergency_start_share": 0.014
+    },
+    "role-based (2 Star, 4 Important, 5 Regular starter), high-press load": {
+      "points": 45.146,
+      "se": 0.043,
+      "match_injuries": 18.62,
+      "avg_xi_condition": 90.116,
+      "starter_start_share": 0.788,
+      "backup_start_share": 0.197,
+      "emergency_start_share": 0.016
+    },
+    "heavy rotation (all Squad player), high-press load": {
+      "points": 43.612,
+      "se": 0.036,
+      "match_injuries": 18.093,
+      "avg_xi_condition": 95.105,
+      "starter_start_share": 0.626,
+      "backup_start_share": 0.349,
+      "emergency_start_share": 0.025
+    }
+  }
+}

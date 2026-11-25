@@ -1,0 +1,41 @@
+{
+  "name": "tactic-simulator",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit -p tsconfig.json && vite build",
+    "preview": "vite preview --port 4173 --strictPort",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint . --max-warnings 0",
+    "test:unit": "vitest run --config vitest.config.ts",
+    "calibrate": "vitest run --config vitest.calibration.config.ts",
+    "e2e": "playwright test --pass-with-no-tests",
+    "verify": "npm run typecheck && npm run lint && npm run test:unit && npm run calibrate && npm run e2e"
+  },
+  "dependencies": {
+    "@fontsource/inter": "5.2.5",
+    "@tanstack/react-table": "8.21.3",
+    "idb-keyval": "6.2.1",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "recharts": "2.15.4",
+    "zustand": "5.0.3"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.5",
+    "@playwright/test": "1.49.1",
+    "@types/node": "22.10.2",
+    "@types/react": "18.3.31",
+    "@types/react-dom": "18.3.7",
+    "@vitejs/plugin-react": "4.7.0",
+    "eslint": "9.39.5",
+    "eslint-plugin-react-hooks": "5.2.0",
+    "globals": "15.15.0",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.46.0",
+    "vite": "5.4.21",
+    "vitest": "2.1.9"
+  }
+}

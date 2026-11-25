@@ -1,0 +1,5 @@
+{
+  "note": "League-level re-levelling (docs/DEVIATIONS.md D1). research/tune_engine.py levelled n_seq, xg and sp_xg on two equal neutral teams, which leaves a full league of template strengths with AI best-fit styles at 3.1 goals and 13.4 shots per team per match (the Python reference itself gives 3.03, above the 2.7 to 3.0 test band). Lowering volume compresses the table, so rating_scale was refitted jointly (the scale_search2.py method). Every other constant is unchanged.",
+  "before": { "n_seq": 5.2467, "xg": 0.1099, "sp_xg": 0.0778, "rating_scale": 0.9 },
+  "overrides": { "n_seq": 4.9288, "xg": 0.1066, "sp_xg": 0.0755, "rating_scale": 1.0 }
+}

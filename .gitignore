@@ -1,0 +1,14 @@
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+.vite/
+*.log
+.DS_Store
+__pycache__/
+*.pyc
+.env
+.env.*
+.vercel
+.env*

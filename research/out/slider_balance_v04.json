@@ -1,0 +1,32 @@
+{
+  "directness": {
+    "coefficient": "dir_gain",
+    "value": 0.1863,
+    "high_minus_low_points": -1.13
+  },
+  "tempo": {
+    "coefficient": "tempo_gain",
+    "value": 0.1934,
+    "high_minus_low_points": 0.34
+  },
+  "width": {
+    "coefficient": "width_q",
+    "value": 0.2191,
+    "high_minus_low_points": 0.5
+  },
+  "engagement": {
+    "coefficient": "hi_to_press",
+    "value": 0.1538,
+    "high_minus_low_points": 0.49
+  },
+  "line": {
+    "coefficient": "compact",
+    "value": 1.4961,
+    "high_minus_low_points": -0.44
+  },
+  "counterpress": {
+    "coefficient": "cp_risk",
+    "value": 0.6816,
+    "high_minus_low_points": -0.89
+  }
+}

@@ -1,0 +1,162 @@
+{
+  "note": "Payoff coefficients for the eight instructions, phase pressing and situational substitutions. Balanced coefficients are set by scripts/balance-instructions.ts (research/balance_sliders.py method: neutral squad, high end 0.85 vs low end 0.15, others neutral, bisection on one coefficient). Fixed coefficients are design choices.",
+  "coefficients": {
+    "bu_ret": {
+      "value": 0.2095,
+      "method": "balanced: bisection so a neutral squad scores the same at {\"buildUp\":0.85} and {\"buildUp\":0.15} (template league, rank-10 strength, 300 reps per step)",
+      "measured": "high 50.16 low 50.78 high minus low -0.62 points a season (1200 reps)"
+    },
+    "bu_skip": {
+      "value": 0.5,
+      "method": "fixed: share of the press bypassed going over it, relative to directness's dir_skip"
+    },
+    "pat_q": {
+      "value": 0.4043,
+      "method": "balanced: bisection so a neutral squad scores the same at {\"patience\":0.85} and {\"patience\":0.15} (template league, rank-10 strength, 300 reps per step)",
+      "measured": "high 50.82 low 50.43 high minus low 0.39 points a season (1200 reps)"
+    },
+    "pat_vol": {
+      "value": 0.5,
+      "method": "fixed: shot-volume logit per unit of patience"
+    },
+    "cf_sd": {
+      "value": 0.35,
+      "method": "fixed: SD of the log chance-quality shock per unit of expressiveness (mean-neutral)"
+    },
+    "cf_disc": {
+      "value": 0.0311,
+      "method": "balanced: bisection so a neutral squad scores the same at {\"freedom\":0.85} and {\"freedom\":0.15} (template league, rank-10 strength, 300 reps per step)",
+      "measured": "high 50.66 low 50.82 high minus low -0.16 points a season (1200 reps)"
+    },
+    "cf_flair": {
+      "value": 1,
+      "method": "fixed: chance-quality gain per flair profile unit per unit of expressiveness"
+    },
+    "ov_gain": {
+      "value": 1,
+      "method": "fixed: creation logit per unit of flank edge (yours vs their side) at full overload"
+    },
+    "ov_cost": {
+      "value": 0.06,
+      "method": "fixed: predictability cost at full overload; left and right are symmetric for a neutral squad"
+    },
+    "trap_bite": {
+      "value": 0.1772,
+      "method": "balanced: bisection so a neutral squad scores the same at {\"trap\":0.85,\"trapSide\":\"wide\"} and {\"trap\":0.15,\"trapSide\":\"wide\"} (template league, rank-10 strength, 300 reps per step)",
+      "measured": "high 50.58 low 50.48 high minus low 0.1 points a season (1200 reps)"
+    },
+    "trap_open": {
+      "value": 0.3,
+      "method": "fixed: progression logit the opponent gains in the zone the trap opens"
+    },
+    "tk_regain": {
+      "value": 0.25,
+      "method": "fixed: build-up and progression logit taken from the opponent per unit of aggression"
+    },
+    "tk_sp": {
+      "value": 0.5947,
+      "method": "balanced: bisection so a neutral squad scores the same at {\"tackling\":0.85} and {\"tackling\":0.15} (template league, rank-10 strength, 300 reps per step)",
+      "measured": "high 50.52 low 51.37 high minus low -0.84 points a season (1200 reps)"
+    },
+    "tk_fouls": {
+      "value": 1.2,
+      "method": "fixed: relative change in fouls per unit of aggression (stats only)"
+    },
+    "ce_cross": {
+      "value": 0.3184,
+      "method": "balanced: bisection so a neutral squad scores the same at {\"crossEngage\":0.85} and {\"crossEngage\":0.15} (template league, rank-10 strength, 300 reps per step)",
+      "measured": "high 50.40 low 50.34 high minus low 0.05 points a season (1200 reps)"
+    },
+    "ce_inside": {
+      "value": 0.3,
+      "method": "fixed: creation logit the opponent gains inside per unit of contesting"
+    },
+    "ot_cut": {
+      "value": 0.25,
+      "method": "fixed: chance-creation logit removed by the trap"
+    },
+    "ot_fail": {
+      "value": 0.0152,
+      "method": "balanced: bisection so a neutral squad scores the same at {\"offsideTrap\":true} and {\"offsideTrap\":false} (template league, rank-10 strength, 300 reps per step)",
+      "measured": "high 50.25 low 50.24 high minus low 0.01 points a season (1200 reps)"
+    },
+    "ot_xg": {
+      "value": 0.35,
+      "method": "fixed: xG of a one-on-one when the trap fails"
+    },
+    "restart_share": {
+      "value": 0.25,
+      "method": "fixed: share of the opponent's build-up sequences that start from goal kicks and other deep restarts"
+    },
+    "sub_shift": {
+      "value": 0.02,
+      "method": "fixed design value, halved from 0.04: at 0.04 the career-length test (docs/08 Phase E) fell to a median of 4.5 seasons (Z under par play -0.19); with no situational substitutions it was 6 (Z -0.02).",
+      "measured": "career length under par play at 0.02: median 5 (Z mean -0.08); at 0.01: median 5 (Z -0.16)"
+    }
+  },
+  "balance": {
+    "buildUp": {
+      "coefficient": "bu_ret",
+      "value": 0.2095,
+      "high": 50.16,
+      "low": 50.78,
+      "high_minus_low": -0.62
+    },
+    "patience": {
+      "coefficient": "pat_q",
+      "value": 0.4043,
+      "high": 50.82,
+      "low": 50.43,
+      "high_minus_low": 0.39
+    },
+    "freedom": {
+      "coefficient": "cf_disc",
+      "value": 0.0311,
+      "high": 50.66,
+      "low": 50.82,
+      "high_minus_low": -0.16
+    },
+    "overload": {
+      "coefficient": null,
+      "value": null,
+      "high": 49.8,
+      "low": 49.8,
+      "high_minus_low": 0
+    },
+    "trap": {
+      "coefficient": "trap_bite",
+      "value": 0.1772,
+      "high": 50.58,
+      "low": 50.48,
+      "high_minus_low": 0.1
+    },
+    "tackling": {
+      "coefficient": "tk_sp",
+      "value": 0.5947,
+      "high": 50.52,
+      "low": 51.37,
+      "high_minus_low": -0.84
+    },
+    "crossEngage": {
+      "coefficient": "ce_cross",
+      "value": 0.3184,
+      "high": 50.4,
+      "low": 50.34,
+      "high_minus_low": 0.05
+    },
+    "offsideTrap": {
+      "coefficient": "ot_fail",
+      "value": 0.0152,
+      "high": 50.25,
+      "low": 50.24,
+      "high_minus_low": 0.01
+    },
+    "restartPress": {
+      "coefficient": null,
+      "value": null,
+      "high": 50.04,
+      "low": 50.17,
+      "high_minus_low": -0.13
+    }
+  }
+}

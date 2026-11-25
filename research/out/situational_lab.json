@@ -1,0 +1,110 @@
+{
+  "attack_and_press": {
+    "lead": {
+      "protect (-1.0)": {
+        "points": 53.09,
+        "se": 0.272,
+        "late_xga_per_match": 0.39,
+        "lead70_hold_rate": 0.838,
+        "xg_for": 1.724,
+        "xg_against": 1.705
+      },
+      "lean protect (-0.5)": {
+        "points": 54.046,
+        "se": 0.273,
+        "late_xga_per_match": 0.394,
+        "lead70_hold_rate": 0.85,
+        "xg_for": 1.752,
+        "xg_against": 1.706
+      },
+      "keep playing (0)": {
+        "points": 54.336,
+        "se": 0.273,
+        "late_xga_per_match": 0.385,
+        "lead70_hold_rate": 0.867,
+        "xg_for": 1.825,
+        "xg_against": 1.694
+      },
+      "push for more (+0.5)": {
+        "points": 54.1,
+        "se": 0.283,
+        "late_xga_per_match": 0.413,
+        "lead70_hold_rate": 0.85,
+        "xg_for": 1.835,
+        "xg_against": 1.724
+      }
+    },
+    "trail": {
+      "stay patient (0.0)": {
+        "points": 54.081,
+        "se": 0.274,
+        "late_xga_per_match": 0.361,
+        "lead70_hold_rate": 0.866,
+        "xg_for": 1.81,
+        "xg_against": 1.674
+      },
+      "all-out attack (1.0)": {
+        "points": 54.846,
+        "se": 0.278,
+        "late_xga_per_match": 0.419,
+        "lead70_hold_rate": 0.864,
+        "xg_for": 1.827,
+        "xg_against": 1.73
+      }
+    }
+  },
+  "solid_defence": {
+    "lead": {
+      "protect (-1.0)": {
+        "points": 51.608,
+        "se": 0.274,
+        "late_xga_per_match": 0.295,
+        "lead70_hold_rate": 0.878,
+        "xg_for": 1.281,
+        "xg_against": 1.313
+      },
+      "lean protect (-0.5)": {
+        "points": 51.83,
+        "se": 0.267,
+        "late_xga_per_match": 0.301,
+        "lead70_hold_rate": 0.875,
+        "xg_for": 1.299,
+        "xg_against": 1.319
+      },
+      "keep playing (0)": {
+        "points": 51.305,
+        "se": 0.27,
+        "late_xga_per_match": 0.308,
+        "lead70_hold_rate": 0.866,
+        "xg_for": 1.321,
+        "xg_against": 1.327
+      },
+      "push for more (+0.5)": {
+        "points": 50.441,
+        "se": 0.258,
+        "late_xga_per_match": 0.345,
+        "lead70_hold_rate": 0.834,
+        "xg_for": 1.327,
+        "xg_against": 1.363
+      }
+    },
+    "trail": {
+      "stay patient (0.0)": {
+        "points": 51.845,
+        "se": 0.273,
+        "late_xga_per_match": 0.271,
+        "lead70_hold_rate": 0.879,
+        "xg_for": 1.323,
+        "xg_against": 1.287
+      },
+      "all-out attack (1.0)": {
+        "points": 51.883,
+        "se": 0.283,
+        "late_xga_per_match": 0.365,
+        "lead70_hold_rate": 0.875,
+        "xg_for": 1.323,
+        "xg_against": 1.382
+      }
+    }
+  }
+}
