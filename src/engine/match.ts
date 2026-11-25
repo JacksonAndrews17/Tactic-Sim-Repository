@@ -172,13 +172,14 @@ export function simulateMatch(home: EngineTeam, away: EngineTeam, rng: Rng, p: E
       const attack = (n: number, engP: number, lineP: number, trapP: number) => {
         const disconnect = pos(engP - lineP - 0.15);
         // Gate 1: build-up vs press
-        let pressBite = pos(1 + fit * (Dt[d][0] - fatD)) * pos(1 - 1.5 * disconnect) * pos(1 - 2 * cd);
-        if (trapP > 0) pressBite *= 1 + C.trap_bite * trapP * pos(1 + fit * Dt[d][0]);
+        const pressBite = pos(1 + fit * (Dt[d][0] - fatD)) * pos(1 - 1.5 * disconnect) * pos(1 - 2 * cd);
         const pressTerm = p.press_eff * (engP - 0.5) * (1 - p.dir_skip * dirn - buSkip) * pressBite;
         const ret = dirn < 0.5
           ? p.dir_ret * (0.5 - dirn) * pos(1 + fit * At[a][0])
           : -p.dir_ret * (dirn - 0.5) * pos(1 - fit * At[a][4]);
-        const x1 = p.b1 + p.k * (BU - PReff + h) - pressTerm + ret - p.tempo_ret * (tempo - 0.5) - ca + buRet - tkTerm + disc;
+        // a pressing trap adds bite in its zone at any height of press, scaled by your pressers and organisation
+        const trapTerm = trapP > 0 ? C.trap_bite * trapP * (0.5 + engP) * pos(1 + fit * (Dt[d][0] - fatD)) * pos(1 - 2 * cd) : 0;
+        const x1 = p.b1 + p.k * (BU - PReff + h) - pressTerm + ret - p.tempo_ret * (tempo - 0.5) - ca + buRet - tkTerm + disc - trapTerm;
         const g1 = rng.binomial(n, sig(x1));
         const fail1 = n - g1;
         // Gate 2: progression
