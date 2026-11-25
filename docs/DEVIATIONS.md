@@ -227,3 +227,11 @@ The docs let you "release or loan" a player when a window takes you over 25 but 
 - **Unchanged.** Loan market access players (on loan to you) still go back to their clubs each summer; loaning one of them out sends him back early. AI clubs do not loan. Careers without loans draw exactly the same random numbers as before.
 
 Test: `tests/engine/loans.test.ts` (on R6, three players loaned in January: off the 25 and on record, due back and older in the summer, no decision before the board pick, no new season before every decision, then one brought back, one loaned again until the next summer, one released).
+
+## D22. Shape picker, shape names and plain-language space notes (PR 7, requested)
+
+UI only; the ratings model (D18) is unchanged.
+
+- **Shape picker.** "Change shapes" opens a pop-up with every preset: the six out-of-possession shapes and all ten in-possession shapes, each with a small pitch and its note. In-possession shapes are built for a back four or a back three (the slots pair up by index), so those needing the other back line are shown but disabled until the out-of-possession choice fits. Changing a shape puts that phase's players on the new shape's spots, as before.
+- **Shape names follow the players** (`src/ui/shapeName.ts`). With nobody moved a phase shows its preset's name; with the lines unchanged, the preset's name marked "adjusted"; otherwise an FM-style name built from the lines the outfield players stand in (defence, defensive midfield, midfield, attacking midfield, attack; wide players sit a row higher), with "DM", "Wide" or "Narrow" as FM uses them, and "leaning left/right" when the shape's average position is well off centre. Example: "4-1-4-1 DM (custom)".
+- **Warnings say what is wrong on the pitch, not how far you are from the preset.** For each phase with moved players: an empty flank or no width, fewer than two players protecting the middle of the box, nobody screening the defence or attacking the box, a shape leaning to one side, two players on almost the same spot. The engine's own thin-phase note now reads "where you have moved players, about N fewer contribute to it". These notes describe the shape; the points effect comes from the model as before (a player's contribution, comfort and roles follow where he stands, plus the coverage penalty).

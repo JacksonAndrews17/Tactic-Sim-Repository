@@ -248,6 +248,21 @@ table.compare tr.compare-section th span { position: sticky; left: 8px; }
 table.compare td.changed { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 table.compare td.best { font-weight: 700; }
 
+/* shape picker pop-up */
+.ink { color: var(--ink); }
+.modal-backdrop { position: fixed; inset: 0; z-index: 25; background: rgba(0, 0, 0, 0.35); display: flex; align-items: center; justify-content: center; padding: 24px; }
+.modal { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; width: min(920px, 100%); max-height: calc(100vh - 48px); display: flex; flex-direction: column; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25); }
+.modal > .card-head { padding: 14px 16px 0; }
+.modal-body { padding: 4px 16px 12px; overflow: auto; }
+.modal-foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 16px; border-top: 1px solid var(--line); }
+.modal-foot .grow { flex: 1; }
+.shape-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; margin-top: 6px; }
+.shape-card { display: grid; grid-template-columns: 60px minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 10px; row-gap: 2px; align-items: start; text-align: left; padding: 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); cursor: pointer; }
+.shape-card .mini-pitch { grid-row: 1 / span 2; }
+.shape-card:hover:not(:disabled) { border-color: var(--line-strong); background: var(--panel-2); }
+.shape-card.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); background: var(--accent-soft); }
+.shape-card:disabled { opacity: 0.45; cursor: not-allowed; }
+
 /* landing */
 .landing { min-height: 100vh; display: flex; flex-direction: column; }
 .lp-top { display: flex; align-items: center; gap: 10px; padding: 14px max(24px, calc((100% - 1040px) / 2 + 24px)); border-bottom: 1px solid var(--line); background: var(--panel); }
@@ -329,4 +344,7 @@ table.compare td.best { font-weight: 700; }
   .lp-figure svg { max-width: 240px; }
   .lp-steps, .lp-facts { grid-template-columns: minmax(0, 1fr); }
   .lp-foot { padding: 16px; }
+  .modal-backdrop { padding: 0; align-items: stretch; }
+  .modal { width: 100%; max-height: none; height: 100%; border-radius: 0; }
+  .shape-grid { grid-template-columns: minmax(0, 1fr); }
 }
