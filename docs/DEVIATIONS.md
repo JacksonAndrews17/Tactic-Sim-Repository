@@ -121,7 +121,7 @@ All eight are in the engine, the AI, the readout, the tactics screen and the tes
 ## D12. Situational substitutions (PR 1)
 
 - At each substitution window (60, 70 and 80 minutes), a side in protect mode makes one of that window's planned changes a defensive one (a defender or defensive midfielder on for an attacker), and a side in push mode an attacking one (an attacker on for a defender). At most one per window, never more than the changes already planned, so the five-change budget and the windows are unchanged. The match view shows "Protecting the lead" or "Chasing the game".
-- **Engine effect.** Each such change moves `sub_shift` = 0.04 rating units from attack to defence (protect) or the reverse (push), for the rest of the match, if the bench has the right kind of player. That is about a fifth of a like-for-like substitute's typical quality gap. The value is a fixed design choice kept small because the defaults (trailing 0.5, AI style defaults) trigger it in many matches; it is not tuned to a test.
+- **Engine effect.** Each such change moves `sub_shift` = 0.02 rating units from attack to defence (protect) or the reverse (push), for the rest of the match, if the bench has the right kind of player. The first value, 0.04, broke the career-length test (median 4.5 seasons under par play, Z mean -0.19; par does not model situational changes). Diagnostic runs on the same 24 careers: no situational substitutions, median 6 (Z -0.02); 0.02, median 5 (Z -0.08); 0.01, median 5 (Z -0.16). Following the task's rule, the effect was made smaller (0.02) rather than the test changed.
 - Engine teams without situational-sub data (the labs, par) are unaffected.
 
 ## D13. Coup signings (PR 1)

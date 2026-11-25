@@ -89,8 +89,9 @@
       "method": "fixed: share of the opponent's build-up sequences that start from goal kicks and other deep restarts"
     },
     "sub_shift": {
-      "value": 0.04,
-      "method": "fixed: cap on the rating shift per situational substitution"
+      "value": 0.02,
+      "method": "fixed design value, halved from 0.04: at 0.04 the career-length test (docs/08 Phase E) fell to a median of 4.5 seasons (Z under par play -0.19); with no situational substitutions it was 6 (Z -0.02).",
+      "measured": "career length under par play at 0.02: median 5 (Z mean -0.08); at 0.01: median 5 (Z -0.16)"
     }
   },
   "balance": {
