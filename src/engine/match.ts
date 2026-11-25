@@ -160,7 +160,10 @@ export function simulateMatch(home: EngineTeam, away: EngineTeam, rng: Rng, p: E
       const tkTerm = tkD !== 0 ? C.tk_regain * tkD * pos(1 + fit * fitD.tackling) : 0;
       const disc = cf < 0 ? C.cf_disc * -2 * cf : 0;
       const buSkip = C.bu_skip * bu;
-      const buRet = bu < 0 ? C.bu_ret * -bu * pos(1 + fit * (At[a][0] + fitA.buildUp)) : bu > 0 ? -C.bu_ret * bu * pos(1 - fit * (At[a][4] + fitA.buildUp)) : 0;
+      // diminishing returns with directness: playing through the press adds less to a side that already
+      // plays short, going over it costs less to a side that already plays long (neutral at directness 0.5)
+      const buRet = bu < 0 ? C.bu_ret * -bu * pos(1 + fit * (At[a][0] + fitA.buildUp)) * (0.5 + dirn)
+        : bu > 0 ? -C.bu_ret * bu * pos(1 - fit * (At[a][4] + fitA.buildUp)) * (1.5 - dirn) : 0;
       // restarts from deep: the defending side's restart settings, when they differ from its settled ones
       const restartD = SPLIT[d] ? teams[d].tactic.restart! : null;
       let seqR = 0;

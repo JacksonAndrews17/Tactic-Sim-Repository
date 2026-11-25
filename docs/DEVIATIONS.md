@@ -97,7 +97,7 @@ All eight are in the engine, the AI, the readout, the tactics screen and the tes
 
 - **Exact v1 behaviour at the defaults.** Each instruction is neutral at 0.5 (pressing trap at 0, offside trap off). At the defaults the engine takes exactly v1's random draws with v1's probabilities: an 11,400-match comparison against the v1 engine (detail on and off) showed zero differences in goals, shots, xG, segments, shot events and stats. Instructions that need extra randomness (expressive freedom, the offside trap, a split restart phase) only draw when they are active.
 - **Engine mapping.**
-  - *Build-up route*: gate 1 only. Through the press: retention gain `bu_ret` scaled by build-up profile plus keeper and centre-back passing. Over the press: bypasses a share of the press (`bu_skip`, like `dir_skip`) and loses retention, softened by runners (transition profile).
+  - *Build-up route*: gate 1 only. Through the press: retention gain `bu_ret` scaled by build-up profile plus keeper and centre-back passing. Over the press: bypasses a share of the press (`bu_skip`, like `dir_skip`) and loses retention, softened by runners (transition profile). Diminishing returns with directness: the through gain is multiplied by (0.5 + directness) and the over cost by (1.5 - directness), both 1 at directness 0.5, so the neutral balance is unchanged. Added after the first full exploit search found "through the press with directness 15" in every profile's best tactic and the technical squad's best at +8.5 over par.
   - *Patience*: gate 3. Shooting early adds volume (`pat_vol`, more for long-range shooters); working it into the box adds chance quality (`pat_q`, more for finishers).
   - *Creative freedom*: expressive adds a mean-neutral lognormal shock to chance quality each segment (SD `cf_sd`), plus a gain for flair (dribbling, vision, decisions) relative to the XI's average. Disciplined adds organisation to gates 1 and 2 (`cf_disc`).
   - *Overload side*: gate 3 shifts by the flank edge (your wide attackers on that side minus the other, plus the opponent's weaker defensive side), minus a predictability cost (`ov_cost`). Neutral at 0.5. Flank composites come from slots 1 and 7 (left) and 4 and 8 (right).
@@ -128,6 +128,8 @@ All eight are in the engine, the AI, the readout, the tactics screen and the tes
 
 - AI clubs now make coup signings too (3% of summer signings, `docs/04` section 6). In v1 only your club could.
 - A coup now comes from the band directly above the club's band and never higher. v1 drew it from four ranks up plus up to 0.3, which could land two bands above.
+
+- **January departures** are Poisson 0.5 per club (`docs/04` section 6). v1 thinned the list of players who would leave anyway, which averaged 0.13; when that list is short, the window now tops it up with sales of squad players outside the favourite XI (measured 0.51).
 
 ## D14. Measurement hooks and test speed (PR 1)
 

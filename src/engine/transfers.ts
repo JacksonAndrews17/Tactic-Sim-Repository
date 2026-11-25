@@ -112,6 +112,14 @@ export function departures(c: Career, club: Club, rng: Rng, o: DepartureOptions)
   if (o.window === 'january') {
     const n = poisson(rng, 0.5);
     list = rng.shuffle([...leaving]).slice(0, n);
+    // docs/04: January departures are Poisson 0.5 per club, so top up with sales of squad players
+    // outside the favourite XI when too few were leaving anyway
+    const xiIds = new Set(t.slots.map((s) => s.playerId));
+    const pool = rng.shuffle(club.squad.filter((p) => !xiIds.has(p.id) && !p.tags.includes('LOAN') && p.id !== o.keepStarId && !list.some((x) => x.p.id === p.id)));
+    while (list.length < n && pool.length) {
+      const p = pool.pop()!;
+      list.push({ p, reason: 'Sold', to: rng.chance(0.5) && bigger.length ? rng.pick(c.clubs.filter((x) => x.id !== club.id)).id : rng.pick(OUTSIDE) });
+    }
   }
   const ids = new Set(list.map((x) => x.p.id));
   // never leave fewer than two goalkeepers
