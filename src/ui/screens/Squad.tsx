@@ -4,7 +4,7 @@ import { Bar, BarChart, Cell, Legend, Pie, PieChart, ResponsiveContainer, Toolti
 import { moraleLabel } from '../../engine/morale';
 import { PLAYING_TIME_LABEL, PLAYING_TIME_ROLES, POSITION_GROUP, ROLE_START_BAND, type PlayingTimeRole } from '../../engine/players';
 import { slotScore } from '../../engine/ratings';
-import { getShape } from '../../engine/shapes';
+import { tacticShapes } from '../../engine/positions';
 import { MAX_SQUAD, RESERVES, STARTERS, SUBSTITUTES, tierCounts } from '../../engine/squadRules';
 import { activeTactic } from '../../engine/tactics';
 import { useGame } from '../../store/game';
@@ -166,7 +166,7 @@ function DepthChart() {
   if (!career) return null;
   const club = human(career);
   const t = activeTactic(club);
-  const ip = getShape(t.ipShape, 'ip'), oop = getShape(t.oopShape, 'oop');
+  const { ip, oop } = tacticShapes(t);
   const pop = career.normalisation.pop;
   return (
     <Card title={`Depth chart for ${t.name} (${oop.name} out of possession, ${ip.name} in possession)`}>

@@ -2,6 +2,7 @@ import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, ReferenceA
 import { matchInsights } from '../../engine/insights';
 import type { Career, Lineup, MatchResult } from '../../engine/model';
 import { getShape } from '../../engine/shapes';
+import { tacticShapes } from '../../engine/positions';
 import { useGame } from '../../store/game';
 import { useUi } from '../../store/ui';
 import { Card } from '../components/ui';
@@ -177,7 +178,7 @@ function LineupCard({ career, r, lineup, name }: { career: Career; r: MatchResul
   const openPlayer = useUi((s) => s.openPlayer);
   const club = career.clubs.find((c) => c.id === lineup.clubId);
   const t = club?.tactics.find((x) => x.id === lineup.tacticId);
-  const shape = getShape(t?.oopShape ?? '4-3-3', 'oop');
+  const shape = t ? tacticShapes(t).oop : getShape('4-3-3', 'oop');
   const line = (id: string) => r.players.find((p) => p.playerId === id);
   const W = 360, H = 260;
   return (

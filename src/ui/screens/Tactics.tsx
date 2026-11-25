@@ -1,17 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CornerRoutine, MarkingScheme, OpponentBand, Tactic } from '../../engine/model';
 import { PLAYING_TIME_LABEL, type Player } from '../../engine/players';
-import { PHASE_LABEL, type Readout } from '../../engine/readout';
+import { fmtCount, PHASE_LABEL, type Readout } from '../../engine/readout';
 import { roleStars, slotScore } from '../../engine/ratings';
 import { getRole, rolesForSlot } from '../../engine/roles';
-import { getShape, ipShapesFor, OOP_SHAPES, restDefenceCount } from '../../engine/shapes';
-import { activeTactic, cloneTactic, tacticDistance, validateRoles } from '../../engine/tactics';
+import { ipShapesFor, OOP_SHAPES, restDefenceBodies } from '../../engine/shapes';
+import { clampPoint, snapPoint, tacticShapes, type Point, type Side } from '../../engine/positions';
+import { activeTactic, cloneTactic, movedSlots, placeSlot, resetPositions, tacticDistance, validateRoles } from '../../engine/tactics';
 import { INSTRUCTION_KEYS, withDefaults, type Instructions } from '../../engine/instructions';
 import { PHASE_KEYS, type Sliders, type StartMinute } from '../../engine/types';
 import { useGame } from '../../store/game';
 import { useUi } from '../../store/ui';
 import type { ReadoutResult } from '../../worker/protocol';
-import { Pitch, type PitchView } from '../components/Pitch';
+import { Pitch, type MoveMode, type PitchView } from '../components/Pitch';
 import { Card, PhaseBar, Seg, Tag } from '../components/ui';
 import { f2, human, pct, posLabel } from '../format';
 
@@ -64,6 +65,8 @@ export function Tactics() {
   const [ro, setRo] = useState<ReadoutResult | null>(null);
   const [compare, setCompare] = useState<string | null>(null);
   const [newUse, setNewUse] = useState<OpponentBand>('stronger');
+  const [snap, setSnap] = useState(true);
+  const dragBase = useRef<Tactic | null>(null);
   const savedId = saved?.id;
   const savedJson = saved ? JSON.stringify(saved) : '';
 
@@ -77,18 +80,21 @@ export function Tactics() {
   const january = phase === 'january';
   const editable = phase === 'preseason' || phase === 'summer' || january;
   const timer = useRef<number | undefined>(undefined);
+  const lastSent = useRef(0);
   useEffect(() => {
     if (!draft) return;
+    // throttled rather than debounced, so the readout follows a player while he is being dragged
     window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => { void readout(draft, january ? draft.id : undefined).then(setRo).catch(() => {}); }, 120);
+    const wait = Math.max(0, 120 - (Date.now() - lastSent.current));
+    timer.current = window.setTimeout(() => { lastSent.current = Date.now(); void readout(draft, january ? draft.id : undefined).then(setRo).catch(() => {}); }, wait);
     return () => window.clearTimeout(timer.current);
   }, [draft, readout, january]);
 
   const players = useMemo(() => new Map((club?.squad ?? []).map((p) => [p.id, p])), [club]);
   if (!career || !club || !saved || !draft) return null;
   const pop = career.normalisation.pop;
-  const ip = getShape(draft.ipShape, 'ip');
-  const oop = getShape(draft.oopShape, 'oop');
+  // effective shapes: custom coordinates and the labels the roles follow
+  const { ip, oop } = tacticShapes(draft);
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
 
   const edit = (fn: (t: Tactic) => void) => {
@@ -103,6 +109,24 @@ export function Tactics() {
 
   // after a shape change, any role the slot no longer allows is replaced by the best allowed one
   const fixRoles = (t: Tactic) => validateRoles(t, club.squad, pop);
+  // sandbox positions: a drag edits the draft live and lands in the undo history once, on release.
+  // Roles always revalidate from the roles before the drag, so a label that flips and back costs nothing.
+  const movePlayer = (side: Side, slot: number, p: Point, mode: MoveMode) => {
+    if (!dragBase.current) dragBase.current = draft;
+    const base = dragBase.current;
+    const next = cloneTactic(base);
+    const q = clampPoint(slot, p);
+    placeSlot(next, side, slot, mode === 'drop' && snap ? snapPoint(side, q) : q);
+    fixRoles(next);
+    if (mode !== 'live') {
+      setPast((ps) => [...ps.slice(-40), base]);
+      setFuture([]);
+      dragBase.current = null;
+    }
+    setDraft(next);
+  };
+  const resetSides: Side[] = view === 'ip' ? ['ip'] : view === 'oop' ? ['oop'] : ['ip', 'oop'];
+  const movedIp = movedSlots(draft, 'ip').length, movedOop = movedSlots(draft, 'oop').length;
   const placePlayer = (slot: number, id: string) => edit((t) => {
     const from = t.slots.findIndex((s) => s.playerId === id);
     const prev = t.slots[slot].playerId;
@@ -160,18 +184,39 @@ export function Tactics() {
                 <select value={draft.oopShape} disabled={!editable} aria-label="Out of possession shape" data-testid="oop-shape" onChange={(e) => edit((t) => {
                   t.oopShape = e.target.value;
                   const fams = ipShapesFor(t.oopShape);
-                  if (!fams.some((x) => x.id === t.ipShape)) t.ipShape = fams[0].id;
+                  // a new preset is a new anchor: its phase starts from the preset spots
+                  if (!fams.some((x) => x.id === t.ipShape)) { t.ipShape = fams[0].id; resetPositions(t, ['ip']); }
+                  resetPositions(t, ['oop']);
                   fixRoles(t);
                 })}>{OOP_SHAPES.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
               </label>
               <label className="small ink2">In possession{' '}
-                <select value={draft.ipShape} disabled={!editable} aria-label="In possession shape" data-testid="ip-shape" onChange={(e) => edit((t) => { t.ipShape = e.target.value; fixRoles(t); })}>
+                <select value={draft.ipShape} disabled={!editable} aria-label="In possession shape" data-testid="ip-shape" onChange={(e) => edit((t) => { t.ipShape = e.target.value; resetPositions(t, ['ip']); fixRoles(t); })}>
                   {ipShapesFor(draft.oopShape).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
                 </select>
               </label>
             </div>
-            <Pitch tactic={draft} players={players} view={view} selected={selected} onSelect={setSelected} onDropPlayer={placePlayer} starsFor={starsFor} readOnly={!editable} />
-            <div className="small ink2" style={{ marginTop: 6 }} data-testid="rest-defence">Rest defence: {restDefenceCount(ip)} behind the ball in possession ({ip.note.toLowerCase()}).</div>
+            {editable && view !== 'combined' && (
+              <div className="row small ink2" style={{ marginBottom: 6 }}>
+                <span>Drag a player to place him on this pitch{view === 'both' ? ' (each pitch is its own phase)' : ''}.</span>
+                <span style={{ flex: 1 }} />
+                <label className="row" style={{ gap: 4 }}><input type="checkbox" checked={snap} onChange={(e) => setSnap(e.target.checked)} data-testid="snap-positions" /> Snap to preset spots</label>
+                <button type="button" className="btn small" data-testid="reset-positions" disabled={!resetSides.some((s) => draft.positions?.[s])}
+                  onClick={() => edit((t) => { resetPositions(t, resetSides); fixRoles(t); })}>Reset to preset</button>
+              </div>
+            )}
+            <Pitch tactic={draft} players={players} view={view} selected={selected} onSelect={setSelected} onDropPlayer={placePlayer} starsFor={starsFor} readOnly={!editable} onMove={movePlayer} />
+            <div className="small ink2" style={{ marginTop: 6 }} data-testid="rest-defence">Rest defence: {fmtCount(r?.restDefence ?? 0)} behind the ball in possession{movedIp ? '' : ` (${ip.note.toLowerCase()})`}{restDefenceBodies(ip) > 4.001 || restDefenceBodies(ip) < 1.999 ? `; you have placed ${fmtCount(restDefenceBodies(ip))} there, and rest defence counts 2 to 4` : ''}.</div>
+            {(movedIp > 0 || movedOop > 0) && (
+              <div className="small ink2" data-testid="custom-positions">
+                Custom positions: {movedIp} moved in possession, {movedOop} out of possession. Within 6 units of his preset spot a player plays exactly as the preset; further away his weights, familiarity and role options come from where he stands.
+              </div>
+            )}
+            {r && r.coverage.length > 0 && (
+              <ul className="list-plain small" data-testid="coverage-warnings" style={{ marginTop: 4 }}>
+                {r.coverage.map((g) => <li key={g.phase} className={g.short >= 0.5 ? 'warn' : 'ink2'}>{PHASE_LABEL[g.phase]}: thinly covered, about {fmtCount(g.short)} players short of the preset shape.</li>)}
+              </ul>
+            )}
           </Card>
 
           {sel && selected !== null && (
@@ -386,6 +431,10 @@ function diffLines(a: Tactic, b: Tactic): string[] {
   const out: string[] = [];
   if (a.oopShape !== b.oopShape) out.push(`Out of possession ${a.oopShape} to ${b.oopShape}`);
   if (a.ipShape !== b.ipShape) out.push(`In possession ${a.ipShape} to ${b.ipShape}`);
+  for (const side of ['ip', 'oop'] as const) {
+    const pa = JSON.stringify(a.positions?.[side] ?? null), pb = JSON.stringify(b.positions?.[side] ?? null);
+    if (pa !== pb) out.push(`${side === 'ip' ? 'In possession' : 'Out of possession'} positions changed (${movedSlots(b, side).length} placed off the preset)`);
+  }
   for (const k of Object.keys(a.sliders) as (keyof Sliders)[]) if (Math.abs(a.sliders[k] - b.sliders[k]) > 0.005) out.push(`${k} ${Math.round(a.sliders[k] * 100)} to ${Math.round(b.sliders[k] * 100)}`);
   const ia = withDefaults(a.instructions), ib = withDefaults(b.instructions);
   for (const k of INSTRUCTION_KEYS) if (ia[k] !== ib[k]) out.push(`${INSTRUCTION_LABEL[k]} ${fmtIns(ia[k])} to ${fmtIns(ib[k])}`);
@@ -489,6 +538,7 @@ function Compare({ a, b, onClose }: { a: Tactic; b: Tactic; onClose: () => void 
   const lines = diffLines(a, b);
   const rows: [string, string, string][] = [
     ['Out of possession', a.oopShape, b.oopShape], ['In possession', a.ipShape, b.ipShape],
+    ['Players placed off the preset', `${movedSlots(a, 'ip').length} in, ${movedSlots(a, 'oop').length} out`, `${movedSlots(b, 'ip').length} in, ${movedSlots(b, 'oop').length} out`],
     ...(Object.keys(a.sliders) as (keyof Sliders)[]).map((k) => [k, String(Math.round(a.sliders[k] * 100)), String(Math.round(b.sliders[k] * 100))] as [string, string, string]),
     ...INSTRUCTION_KEYS.map((k) => [INSTRUCTION_LABEL[k], fmtIns(withDefaults(a.instructions)[k]), fmtIns(withDefaults(b.instructions)[k])] as [string, string, string]),
     ['Corners', a.setPieces.corners, b.setPieces.corners], ['Marking', a.setPieces.marking, b.setPieces.marking],

@@ -7,7 +7,8 @@ import type { BoardOption, Career, Club, TransferMove } from './model';
 import { devOverall, isGoalkeeper, POSITION_GROUP, type Player, type Position } from './players';
 import { overall, slotScore } from './ratings';
 import { Rng } from './rng';
-import { getShape } from './shapes';
+import type { Shape } from './shapes';
+import { tacticShapes } from './positions';
 import { generatePlayer, generateProspect } from './squadgen';
 import { MAX_SQUAD, MIN_GOALKEEPERS, suggestRelease } from './squadRules';
 import { activeTactic, pickXi } from './tactics';
@@ -145,7 +146,7 @@ export function departures(c: Career, club: Club, rng: Rng, o: DepartureOptions)
 /** Positions a club most needs: thinnest groups for its shape, then the weakest slots for its tactic. */
 export function neededPositions(c: Career, club: Club, targeted: boolean): Position[] {
   const t = activeTactic(club);
-  const ip = getShape(t.ipShape, 'ip'), oop = getShape(t.oopShape, 'oop');
+  const { ip, oop } = tacticShapes(t);
   const pop = c.normalisation.pop;
   const scores = oop.slots.map((sl, i) => {
     const best = club.squad.map((p) => slotScore(p, ip.slots[i].pos, sl.pos, pop)).sort((a, b) => b - a);
@@ -277,14 +278,14 @@ export function aiConverge(c: Career, club: Club, rng: Rng, signOnly = false): T
       moves.push(signPlayer(c, club, rng, { position: needs[0], quality: Math.min(0.9, 0.3 + gap), reason: 'Summer signing' }));
     }
     const t = activeTactic(club);
-    const ip = getShape(t.ipShape, 'ip'), oop = getShape(t.oopShape, 'oop');
+    const { ip, oop } = tacticShapes(t);
     const xi = pickXiFor(club, ip, oop, c);
     t.slots.forEach((s, k) => (s.playerId = xi[k]?.id ?? s.playerId));
   }
   return moves;
 }
 
-function pickXiFor(club: Club, ip: ReturnType<typeof getShape>, oop: ReturnType<typeof getShape>, c: Career) {
+function pickXiFor(club: Club, ip: Shape, oop: Shape, c: Career) {
   return pickXi(club.squad, ip, oop, c.normalisation.pop);
 }
 
