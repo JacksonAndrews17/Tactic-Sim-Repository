@@ -57,9 +57,9 @@ export function Tag({ children, kind }: { children: ReactNode; kind?: 'you' | 'b
   return <span className={`tag ${kind ?? ''}`}>{children}</span>;
 }
 
-export function Card({ title, children, actions, id }: { title?: ReactNode; children: ReactNode; actions?: ReactNode; id?: string }) {
+export function Card({ title, children, actions, id, section }: { title?: ReactNode; children: ReactNode; actions?: ReactNode; id?: string; section?: string }) {
   return (
-    <section className="card" id={id}>
+    <section className="card" id={id} data-section={section}>
       {(title || actions) && (
         <div className="card-head">
           {title && <h2>{title}</h2>}

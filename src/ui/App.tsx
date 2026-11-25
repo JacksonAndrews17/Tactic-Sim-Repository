@@ -36,12 +36,17 @@ function usePrimary() {
   if (!career) return null;
   const p = career.phase;
   if (p === 'preseason') return { label: 'Simulate to January', disabled: !!busy, run: async () => { const c = await toJanuary(); if (c) go(c.phase === 'over' ? 'season' : 'season'); } };
-  if (p === 'january') return { label: 'Continue to second half', disabled: !!busy || career.pendingRelease > 0, run: async () => { if (await secondHalf()) go('season'); } };
+  const over = career.pendingRelease;
+  const releaseHint = over > 0 ? `Release or loan ${over} player${over > 1 ? 's' : ''} to get back to 25` : undefined;
+  if (p === 'january') return { label: 'Continue to second half', disabled: !!busy || over > 0, blocked: releaseHint, fix: 'january' as Route, run: async () => { if (await secondHalf()) go('season'); } };
   if (p === 'review') {
     if (route !== 'review') return { label: 'Review season', disabled: !!busy, run: async () => go('review') };
     return { label: career.careerOver ? 'See career summary' : 'Continue to summer', disabled: !!busy, run: async () => { const c = await startSummer(); if (c) go(c.phase === 'over' ? 'over' : 'summer'); } };
   }
-  if (p === 'summer') return { label: 'Start next season', disabled: !!busy || career.summerStep === 'pick' || career.pendingRelease > 0, run: async () => { if (await nextSeason()) go('club'); } };
+  if (p === 'summer') {
+    const blocked = career.summerStep === 'pick' ? 'Choose a board option first' : releaseHint;
+    return { label: 'Start next season', disabled: !!busy || !!blocked, blocked, fix: 'summer' as Route, run: async () => { if (await nextSeason()) go('club'); } };
+  }
   if (p === 'over') return { label: 'New career', disabled: false, run: async () => { useGame.getState().quit(); go('new'); } };
   return { label: 'Simulating', disabled: true, run: async () => {} };
 }
@@ -117,6 +122,12 @@ export function App() {
             {career.round > 0 && career.phase !== 'summer' && <span>Matchday <b>{career.round}</b> of 38</span>}
           </div>
           <span className="grow" />
+          {primary?.blocked && !busy && (
+            <button type="button" className="btn ghost small warn" data-testid="primary-blocked"
+              onClick={() => { if (primary.fix) go(primary.fix); setTimeout(() => document.querySelector('[data-section="release"], [data-section="board-pick"]')?.scrollIntoView({ block: 'start' }), 50); }}>
+              {primary.blocked}
+            </button>
+          )}
           {primary && (
             <button type="button" className="btn primary" data-testid="primary-action" disabled={primary.disabled} onClick={() => void primary.run()}>
               {primary.label}

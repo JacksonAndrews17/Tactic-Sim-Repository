@@ -65,7 +65,7 @@ export function ReleasePanel({ career }: { career: Career }) {
   if (career.pendingRelease <= 0) return null;
   const suggestion = suggestRelease(club);
   return (
-    <Card title={`25-man cap: release or loan ${career.pendingRelease} player${career.pendingRelease > 1 ? 's' : ''}`}>
+    <Card section="release" title={`25-man cap: release or loan ${career.pendingRelease} player${career.pendingRelease > 1 ? 's' : ''}`}>
       <div className="notice warn small" style={{ marginBottom: 8 }}>You have {club.squad.length} registered players. The game suggests the lowest-value player{suggestion ? `: ${suggestion.name}` : ''}.</div>
       <table className="data">
         <thead><tr><th>Player</th><th>Age</th><th>Pos</th><th className="num">Overall</th><th>Role</th><th /></tr></thead>
