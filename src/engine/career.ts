@@ -194,7 +194,7 @@ export type { Club };
 // ======================================================================= January window
 
 import {
-  academyIntake, aiConverge, aiPromote, aiTargetGap, bandCap, departures, drawBoardOptions, enforceSquadRules, evolveResources, joinClub, neededPositions,
+  academyIntake, aiConverge, aiPromote, aiTargetGap, bandCap, coupQuality, departures, drawBoardOptions, enforceSquadRules, evolveResources, joinClub, neededPositions,
   promoteProspect, randomArrivals, releasePlayer, signPlayer, xiQuality,
 } from './transfers';
 import { agePairs, applyTacticChange } from './familiarity';
@@ -370,8 +370,9 @@ export function startSummer(c: Career): void {
     const rank = Object.keys(c.board.parByClub).length ? Object.keys(c.board.parByClub).sort((a, b) => c.board.parByClub[b] - c.board.parByClub[a]).indexOf(club.id) + 1 || 17 : 10;
     const needs = neededPositions(c, club, false);
     for (let i = 0; i < n; i++) {
-      const q = Math.min(bandCap(rank), r.normal(-0.3 + 0.5 * Math.max(-0.6, Math.min(0.6, gap)), 0.6));
-      signPlayer(c, club, r, { position: r.chance(0.65) ? needs[i % needs.length] : r.pick(['CB', 'CM', 'ST', 'WL', 'WR', 'FBL', 'FBR', 'DM', 'AM'] as Position[]), quality: q, reason: 'Summer signing' });
+      const coup = r.chance(0.03);
+      const q = coup ? coupQuality(rank, r) : Math.min(bandCap(rank), r.normal(-0.3 + 0.5 * Math.max(-0.6, Math.min(0.6, gap)), 0.6));
+      signPlayer(c, club, r, { position: r.chance(0.65) ? needs[i % needs.length] : r.pick(['CB', 'CM', 'ST', 'WL', 'WR', 'FBL', 'FBR', 'DM', 'AM'] as Position[]), quality: q, reason: coup ? 'Coup signing' : 'Summer signing' });
     }
     academyIntake(c, club, r);
     aiPromote(club);

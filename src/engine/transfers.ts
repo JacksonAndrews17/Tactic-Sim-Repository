@@ -34,12 +34,28 @@ export function bandCap(rank: number): number {
   return rank <= 2 ? 0.8 : rank <= 6 ? 0.6 : rank <= 14 ? 0.5 : 0.45;
 }
 
+/** The next market band up (a coup comes from here, never two bands up). */
+export function bandAbove(rank: number): number {
+  return rank <= 6 ? bandCap(1) : rank <= 14 ? bandCap(3) : bandCap(7);
+}
+
+/** A coup signing (about 3% of summer signings): from one band above the club's band, never two. */
+export function coupQuality(rank: number, rng: Rng): number {
+  const lo = bandCap(rank), hi = Math.max(lo, bandAbove(rank));
+  return lo + rng.range(0, hi - lo);
+}
+
 function poisson(rng: Rng, mean: number): number {
   return rng.poisson(mean);
 }
 
+/** Optional observer for every club's moves (measurement tests only; no effect on the game). */
+export const transferObserver: { onMove: ((move: TransferMove, club: Club) => void) | null } = { onMove: null };
+
 function moveOf(c: Career, kind: TransferMove['kind'], p: Player, club: Club, other: string, reason: string, xiQ: number): TransferMove {
-  return { kind, playerId: p.id, name: p.name, clubId: club.id, otherClub: other, reason, position: p.primary, age: Math.floor(p.age), quality: qualityOf(c, p) - xiQ, overall: overall(p) };
+  const m: TransferMove = { kind, playerId: p.id, name: p.name, clubId: club.id, otherClub: other, reason, position: p.primary, age: Math.floor(p.age), quality: qualityOf(c, p) - xiQ, overall: overall(p) };
+  transferObserver.onMove?.(m, club);
+  return m;
 }
 
 function clubRank(c: Career, club: Club): number {
@@ -177,7 +193,7 @@ export function randomArrivals(c: Career, club: Club, rng: Rng, window: 'summer'
     let reason = window === 'summer' ? 'Summer signing' : 'January signing';
     if (window === 'summer') {
       const coup = rng.chance(0.03);
-      q = coup ? bandCap(Math.max(1, rank - 4)) + rng.range(0, 0.3) : Math.min(bandCap(rank), rng.normal(-0.3 + drift, 0.6));
+      q = coup ? coupQuality(rank, rng) : Math.min(bandCap(rank), rng.normal(-0.3 + drift, 0.6));
       if (coup) reason = 'Coup signing';
     } else {
       q = Math.min(bandCap(rank) - 0.2, rng.normal(-0.5, 0.5));
