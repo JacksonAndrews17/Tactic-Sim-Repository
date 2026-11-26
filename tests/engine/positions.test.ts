@@ -39,6 +39,21 @@ function tacticFor(club: Club, ip: Shape, oop: Shape): Tactic {
 }
 const atPreset = (t: Tactic): Tactic => ({ ...cloneTactic(t), positions: { ip: coords(getShape(t.ipShape, 'ip')), oop: coords(getShape(t.oopShape, 'oop')) } });
 
+describe('preset shapes', () => {
+  it('both phases offer the same presets, each with its same-named partner in the same back-line family', () => {
+    const key = (l: typeof IP_SHAPES) => l.map((s) => `${s.id}|${s.name}|${s.family}`).sort();
+    expect(key(OOP_SHAPES)).toEqual(key(IP_SHAPES));
+    for (const oop of OOP_SHAPES) expect(ipShapesFor(oop.id).map((s) => s.id)).toContain(oop.id);
+  });
+  it('every preset has 11 slots, the keeper in slot 0, and players on the pitch', () => {
+    for (const sh of [...IP_SHAPES, ...OOP_SHAPES]) {
+      expect(sh.slots).toHaveLength(11);
+      expect(sh.slots[0].pos).toBe('GK');
+      for (const s of sh.slots.slice(1)) { expect(s.pos).not.toBe('GK'); expect(s.x > 0 && s.x < 100 && s.y > 0 && s.y < 100).toBe(true); }
+    }
+  });
+});
+
 describe('sandbox positions: exactness at every preset', () => {
   it('rest defence, continuous, equals today\'s count at every preset', () => {
     for (const ip of IP_SHAPES) expect(restDefenceCount(ip) === oldRestDefence(ip)).toBe(true);
