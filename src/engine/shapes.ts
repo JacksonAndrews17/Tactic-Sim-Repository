@@ -50,6 +50,30 @@ export const OOP_SHAPES: Shape[] = [
     id: '3-4-3', name: '3-4-3', phase: 'oop', family: 'back3', note: 'Back three with wing-backs, front three press',
     slots: [s('GK', 50, 4), s('WBL', 10, 32), s('CB', 30, 18), s('CB', 70, 18), s('WBR', 90, 32), s('CM', 40, 40), s('CM', 60, 40), s('WL', 22, 62), s('WR', 78, 62), s('CB', 50, 16), s('ST', 50, 68)],
   },
+  {
+    id: '3-5-2', name: '3-5-2', phase: 'oop', family: 'back3', note: 'Wing-backs drop to make five, three in midfield, two up front',
+    slots: [s('GK', 50, 4), s('WBL', 10, 24), s('CB', 30, 16), s('CB', 70, 16), s('WBR', 90, 24), s('DM', 50, 30), s('CM', 66, 40), s('CM', 34, 40), s('ST', 58, 62), s('CB', 50, 15), s('ST', 42, 60)],
+  },
+  {
+    id: '3-2-5b', name: '3-2-5 (wing-backs)', phase: 'oop', family: 'back3', note: 'Wing-backs push up, five press high, three centre-backs cover',
+    slots: [s('GK', 50, 4), s('WBL', 10, 56), s('CB', 30, 18), s('CB', 70, 18), s('WBR', 90, 56), s('DM', 42, 34), s('DM', 58, 34), s('AM', 36, 60), s('AM', 64, 60), s('CB', 50, 16), s('ST', 50, 70)],
+  },
+  {
+    id: '4-2-3-1b', name: '4-2-3-1 (back four)', phase: 'oop', family: 'back3', note: 'Left wing-back drops into a back four, middle centre-back steps into the pivot',
+    slots: [s('GK', 50, 4), s('FBL', 14, 22), s('CB', 38, 18), s('CB', 62, 18), s('FBR', 86, 22), s('DM', 58, 34), s('AM', 50, 54), s('WL', 16, 50), s('WR', 84, 50), s('DM', 42, 34), s('ST', 50, 68)],
+  },
+  {
+    id: '3-2-5', name: '3-2-5', phase: 'oop', family: 'back4', note: 'Right-back tucks in to make three, five press high',
+    slots: [s('GK', 50, 4), s('WBL', 12, 58), s('CB', 30, 18), s('CB', 50, 16), s('CB', 70, 18), s('DM', 40, 36), s('DM', 60, 36), s('AM', 34, 62), s('WR', 88, 60), s('AM', 66, 62), s('ST', 50, 72)],
+  },
+  {
+    id: '2-3-5', name: '2-3-5', phase: 'oop', family: 'back4', note: 'Full-backs step into midfield, five press high, two centre-backs cover',
+    slots: [s('GK', 50, 4), s('DM', 34, 36), s('CB', 38, 18), s('CB', 62, 18), s('DM', 66, 36), s('DM', 50, 32), s('AM', 36, 58), s('WL', 12, 60), s('WR', 88, 60), s('AM', 64, 58), s('ST', 50, 70)],
+  },
+  {
+    id: '3-2-4-1', name: '3-2-4-1', phase: 'oop', family: 'back4', note: 'Back three and a box midfield, wingers tuck in to screen',
+    slots: [s('GK', 50, 4), s('WBL', 12, 50), s('CB', 30, 18), s('CB', 50, 16), s('CB', 70, 18), s('DM', 40, 34), s('DM', 60, 34), s('AM', 36, 54), s('WR', 88, 52), s('AM', 64, 54), s('ST', 50, 68)],
+  },
 ];
 
 export const IP_SHAPES: Shape[] = [
@@ -92,6 +116,14 @@ export const IP_SHAPES: Shape[] = [
   {
     id: '3-5-2', name: '3-5-2', phase: 'ip', family: 'back3', note: 'Wing-backs give the width, the right wide player becomes a second striker',
     slots: [s('GK', 50, 5), s('WBL', 10, 60), s('CB', 30, 20), s('CB', 70, 20), s('WBR', 90, 60), s('DM', 50, 36), s('CM', 66, 50), s('CM', 34, 50), s('ST', 58, 84), s('CB', 50, 16), s('ST', 42, 82)],
+  },
+  {
+    id: '4-1-4-1', name: '4-1-4-1', phase: 'ip', family: 'back4', note: 'Single pivot, two eights and wingers high, four behind the ball',
+    slots: [s('GK', 50, 5), s('FBL', 12, 30), s('CB', 38, 22), s('CB', 62, 22), s('FBR', 88, 30), s('DM', 50, 40), s('CM', 38, 58), s('WL', 12, 72), s('WR', 88, 72), s('CM', 62, 58), s('ST', 50, 86)],
+  },
+  {
+    id: '5-4-1', name: '5-4-1', phase: 'ip', family: 'back3', note: 'Three centre-backs hold, wing-backs step up beside a compact four',
+    slots: [s('GK', 50, 5), s('WBL', 10, 44), s('CB', 30, 22), s('CB', 70, 22), s('WBR', 90, 44), s('CM', 40, 48), s('CM', 60, 48), s('WL', 16, 66), s('WR', 84, 66), s('CB', 50, 18), s('ST', 50, 84)],
   },
 ];
 

@@ -3,8 +3,10 @@ import { ipShapesFor, IP_SHAPES, OOP_SHAPES, type Shape } from '../../engine/sha
 
 /**
  * Every preset shape in one pop-up: pick the out-of-possession shape, then the in-possession shape
- * that goes with it (in-possession shapes are built for a back four or a back three, so the ones
- * that need the other back line are shown but cannot be picked until you change the first choice).
+ * that goes with it. Both phases offer the same presets. In-possession shapes are built for a back four
+ * or a back three, so the ones that need the other back line are shown but cannot be picked until
+ * you change the first choice; switching to a shape that rules out the current in-possession pick
+ * selects the in-possession shape of the same name.
  */
 export function ShapePicker({ oop, ip, onApply, onClose }: { oop: string; ip: string; onApply: (oop: string, ip: string) => void; onClose: () => void }) {
   const [o, setO] = useState(oop);
@@ -13,7 +15,7 @@ export function ShapePicker({ oop, ip, onApply, onClose }: { oop: string; ip: st
   const pickOop = (id: string) => {
     setO(id);
     const f = ipShapesFor(id);
-    if (!f.some((s) => s.id === i)) setI(f[0].id);
+    if (!f.some((s) => s.id === i)) setI((f.find((s) => s.id === id) ?? f[0]).id);
   };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
